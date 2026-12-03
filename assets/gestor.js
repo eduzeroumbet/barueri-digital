@@ -11,6 +11,10 @@
 
   const MODULOS = [
     { id: 'visao', nome: 'Visão geral', icone: 'grafico', desc: 'A cidade em tempo real: indicadores, mapa e ocorrências' },
+    { id: 'retorno', nome: 'Investimento e retorno', icone: 'retorno', desc: 'Não é despesa: quanto a plataforma devolve ao caixa' },
+    { id: 'drones', nome: 'Drones 24h', icone: 'drone', desc: 'Monitoramento aéreo contínuo e mapeamento para tributos' },
+    { id: 'demandas', nome: 'Mapa de demandas', icone: 'pino', desc: 'Tudo o que a cidade pede, num só mapa, em tempo real' },
+    { id: 'agilidade', nome: 'Agilidade nas decisões', icone: 'agilidade', desc: 'Quanto tempo a cidade ganha com dados na hora' },
     { id: 'receita', nome: 'Receita e Tributos', icone: 'moeda', desc: 'Execução 2025, cobrança inteligente e malha fina do ISS' },
     { id: 'transito', nome: 'Trânsito inteligente', icone: 'semaforo', desc: 'Câmeras LPR, semáforos adaptativos e alertas de placa' },
     { id: 'escolas', nome: 'Escolas conectadas', icone: 'escola', desc: 'Link de internet das 107 escolas municipais' },
@@ -24,6 +28,8 @@
 
   // ---------- estado ao vivo ----------
   const vivo = { ocorrencias: [], placas: [], saude: [], alertas: [], naoLidos: 0, pedidosAbertos: soma(S.atendimento.categorias, c => c.abertos), alertasTransito: S.transito.alertasAtivos };
+  // demandas que chegam ao vivo no Mapa de demandas (somam-se às simuladas de 30 dias)
+  const demandasVivas = [];
   const ouvintes = {};
   function emitir(tipo, d) { (ouvintes[tipo] || []).slice().forEach(fn => fn(d)); }
   function ouvir(tipo, fn) { (ouvintes[tipo] = ouvintes[tipo] || []).push(fn); aoSair(() => { ouvintes[tipo] = ouvintes[tipo].filter(f => f !== fn); }); }
@@ -116,6 +122,12 @@
     const venc60 = S.contratos.filter(c => c.diasParaVencer >= 0 && c.diasParaVencer <= 60).length;
     const licRisco = S.licitacoes.filter(l => l.riscos.length).length;
     const iptu = R.execucao2025.itens[1];
+    const bases = S.drones.bases;
+    const noAr = bases.filter(b => b.status === 'em voo').length, prontas = bases.filter(b => b.status === 'pronta').length;
+    const abertasHoje = demandasVivas.concat(S.demandas).filter(d => d.diasAtras === 0 && d.status === 'aberta');
+    const porB = {};
+    abertasHoje.forEach(d => { porB[d.bairro] = (porB[d.bairro] || 0) + 1; });
+    const topoB = Object.keys(porB).sort((a, b) => porB[b] - porB[a])[0];
     depois(() => {
       const mapa = mapaEm('mapa-geral');
       if (mapa) {
@@ -161,6 +173,11 @@
         ${kpi({ icone: 'documento', rot: 'Contratos vencendo em 60 dias', val: venc60, det: 'Planejar renovação ou nova licitação', cor: 'ambar' })}
         ${kpi({ icone: 'martelo', rot: 'Licitações com alerta de risco', val: licRisco + ' de ' + S.licitacoes.length, det: 'Ver detalhes em Licitações', cor: 'vermelho' })}
       </div>
+      <div class="grade g3 atalhos-mod">
+        <a class="cartao atalho-mod" href="#/drones">${I('drone', 'g')}<div><span class="rot">Drones no ar agora</span><b>${noAr} em voo · ${prontas} bases prontas</b><span class="det">${bases.length} bases automáticas cobrindo toda a cidade ${sim()}</span></div>${I('seta')}</a>
+        <a class="cartao atalho-mod" href="#/demandas">${I('pino', 'g')}<div><span class="rot">Demandas abertas hoje por bairro</span><b>${topoB ? esc(topoB) + ': ' + porB[topoB] + ' abertas' : 'Nenhuma aberta hoje'}</b><span class="det">${BD.num(abertasHoje.length)} abertas hoje na cidade ${sim()}</span></div>${I('seta')}</a>
+        <a class="cartao atalho-mod" href="#/retorno">${I('retorno', 'g')}<div><span class="rot">Retorno estimado em 5 anos</span><b>R$ 185 mi a R$ 394 mi</b><span class="det">Investimento que se paga ${BD.seloCalc()}</span></div>${I('seta')}</a>
+      </div>
       <div class="grade g21">
         <div class="cartao">${topoCartao('Mapa geral da cidade', 'mapa', sim())}<div id="cam-geral"></div><div id="mapa-geral" class="mapa" style="height:420px" role="region" aria-label="Mapa de serviços de Barueri"></div></div>
         <div class="cartao">${topoCartao('Ocorrências ao vivo', 'sino', '<span class="ao-vivo">ao vivo</span>' + sim())}<div class="feed feed-rola feed-vivo" id="feed-geral" aria-live="polite"></div><a class="ver-todas" href="#/transito">Ver todas ${I('seta', '', 16)}</a></div>
@@ -169,6 +186,468 @@
         <div class="cartao">${topoCartao('Arrecadação mensal 2026', 'barras', sim())}<div class="graf"><canvas id="g-arrec" role="img" aria-label="Gráfico de barras da arrecadação mensal de 2026"></canvas></div></div>
         <div class="cartao">${topoCartao('Cidade em números', 'predio', real('IBGE, LOA 2026, Prefeitura de Barueri e Secretaria de Inovação e Tecnologia'))}
           ${[['População estimada 2024', BD.num(R.populacao2024.valor)], ['Censo 2022', BD.num(R.censo2022.valor)], ['Orçamento 2026', BD.compacto(R.orcamento2026.valor)], ['Estudantes na rede', BD.num(R.estudantes.valor)], ['Profissionais de saúde', BD.num(R.profissionaisSaude.valor)], ['Fibra óptica municipal', R.fibraKm.texto], ['Câmeras de monitoramento', BD.num(R.cameras.valor)]].map(x => `<div class="linha entre" style="padding:7px 0;border-bottom:1px solid #F1F5F9;font-size:13.5px"><span class="mut">${x[0]}</span><b class="num">${x[1]}</b></div>`).join('')}
+        </div>
+      </div>`;
+  };
+
+  // ===== Investimento e retorno =====
+  const mi = v => 'R$ ' + BD.num(v, 1) + ' mi';
+  M.retorno = function (m) {
+    const RT = S.retorno, C = RT.cenarios, calc = BD.seloCalc();
+    const acum = l => l.map((_, i) => +soma(l.slice(0, i + 1), x => x).toFixed(1));
+    const tot = c => { const inv = soma(c.investimento, x => x), ret = soma(c.retorno, x => x); return { inv, ret, liq: ret - inv, mult: ret / inv }; };
+    const T = { conservador: tot(C.conservador), meta: tot(C.meta) };
+    const tc = T.conservador, tm = T.meta;
+    const totalAlav = k => soma(RT.alavancas, a => a[k]);
+    let cen = 'conservador';
+    function aplicar() {
+      const c = C[cen], t = T[cen];
+      $('#r-ret').textContent = mi(t.ret);
+      $('#r-inv').textContent = mi(t.inv);
+      $('#r-liq').textContent = mi(t.liq);
+      $('#r-mult').textContent = 'R$ ' + BD.num(t.mult, 1);
+      $('#r-eq').textContent = c.equilibrio[0].toUpperCase() + c.equilibrio.slice(1);
+      $$('[data-cen]').forEach(b => { const on = b.dataset.cen === cen; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+      $$('.t-alav [data-col]').forEach(td => td.classList.toggle('col-on', td.dataset.col === cen));
+      BD.grafico('g-retorno', {
+        type: 'line',
+        data: { labels: ['Ano 1', 'Ano 2', 'Ano 3', 'Ano 4', 'Ano 5'], datasets: [
+          { label: 'Retorno acumulado', data: acum(c.retorno), borderColor: BD.CORES[1], backgroundColor: 'rgba(16,185,129,.12)', fill: true, tension: .3, borderWidth: 3, pointRadius: 4 },
+          { label: 'Investimento acumulado', data: acum(c.investimento), borderColor: '#EF4444', backgroundColor: '#EF4444', borderWidth: 2, borderDash: [6, 4], tension: .3, pointRadius: 4 }
+        ] },
+        options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'top', align: 'end' }, tooltip: { callbacks: { label: x => ` ${x.dataset.label}: ${mi(x.raw)}` } } }, scales: { y: { beginAtZero: true, suggestedMax: 400, ticks: { callback: v => 'R$ ' + v + ' mi' } }, x: { grid: { display: false } } } }
+      });
+    }
+    depois(() => {
+      $('#cenarios').addEventListener('click', e => { const b = e.target.closest('[data-cen]'); if (b) { cen = b.dataset.cen; aplicar(); } });
+      aplicar();
+    });
+    const ganhos = [
+      ['drone', 'Resposta a ocorrências em minutos com drones', 'O drone chega antes da viatura e mostra a cena ao vivo.'],
+      ['olho', 'Menos vistorias de campo', 'Imagem aérea substitui boa parte das idas a pé.'],
+      ['pino', 'Demandas da cidade mapeadas em tempo real', 'Todos os canais num só mapa, por bairro e por tema.'],
+      ['grafico', 'Decisão com dados do dia', 'Custo, impacto e prazo na mesma tela.']
+    ];
+    return cab(m, `<div class="selos">${calc}</div>`) + `
+      <div class="cartao heroi-retorno">
+        <div><h2>Barueri Digital não é despesa. É investimento que se paga.</h2><p>Em 5 anos, cada R$ 1 investido volta entre R$ ${BD.num(tc.mult, 1)} e R$ ${BD.num(tm.mult, 1)} ao caixa da prefeitura, com receita que hoje fica na mesa.</p></div>
+        <div class="abas-g" id="cenarios" role="tablist" aria-label="Cenário"><button role="tab" data-cen="conservador">Conservador</button><button role="tab" data-cen="meta">Meta</button></div>
+      </div>
+      <div class="kpis k5">
+        ${kpi({ icone: 'retorno', rot: 'Retorno em 5 anos', val: mi(tc.ret), id: 'r-ret', det: `Conservador ${mi(tc.ret)} · meta ${mi(tm.ret)}`, cor: 'verde', selo: calc })}
+        ${kpi({ icone: 'moeda', rot: 'Investimento total em 5 anos', val: mi(tc.inv), id: 'r-inv', det: `Conservador ${mi(tc.inv)} · meta ${mi(tm.inv)}`, selo: calc })}
+        ${kpi({ icone: 'tendencia', rot: 'Retorno líquido', val: mi(tc.liq), id: 'r-liq', det: `De ${mi(tc.liq)} a ${mi(tm.liq)}`, cor: 'verde', selo: calc })}
+        ${kpi({ icone: 'alvo', rot: 'Cada R$ 1 investido volta', val: 'R$ ' + BD.num(tc.mult, 1), id: 'r-mult', det: `De R$ ${BD.num(tc.mult, 1)} a R$ ${BD.num(tm.mult, 1)}`, cor: 'ambar', selo: calc })}
+        ${kpi({ icone: 'calendario', rot: 'Ponto de equilíbrio', val: 'Mês 21', id: 'r-eq', det: `Conservador: ${C.conservador.equilibrio} · meta: ${C.meta.equilibrio}`, selo: calc })}
+      </div>
+      <div class="grade g21" style="margin-bottom:16px">
+        <div class="cartao">${topoCartao('Investimento acumulado x retorno acumulado (R$ milhões)', 'grafico', calc)}<div class="graf" style="height:300px"><canvas id="g-retorno" role="img" aria-label="Gráfico de linhas do investimento acumulado e do retorno acumulado do ano 1 ao ano 5"></canvas></div></div>
+        <div class="cartao">${topoCartao('Ganhos que não entram na conta', 'estrela')}
+          ${ganhos.map(x => `<div class="integracao">${I(x[0])}<div style="flex:1"><b>${x[1]}</b><br><span class="peq mut">${x[2]}</span></div></div>`).join('')}
+        </div>
+      </div>
+      <div class="cartao" style="margin-bottom:16px">${topoCartao('De onde vem o retorno: alavancas por ano em plena operação (R$ milhões)', 'barras', calc)}
+        <div class="tabela-wrap"><table class="tabela estatica t-alav"><thead><tr><th scope="col">Alavanca</th><th scope="col" class="dir" data-col="conservador">Conservador</th><th scope="col" class="dir" data-col="meta">Meta</th></tr></thead><tbody>
+          ${RT.alavancas.map(a => `<tr><td>${esc(a.nome)}</td><td class="dir num" data-col="conservador">${BD.num(a.conservador, 1)}</td><td class="dir num" data-col="meta">${BD.num(a.meta, 1)}</td></tr>`).join('')}
+          <tr class="total"><td>Total por ano</td><td class="dir num" data-col="conservador">${BD.num(totalAlav('conservador'), 1)}</td><td class="dir num" data-col="meta">${BD.num(totalAlav('meta'), 1)}</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="cartao info-box">${topoCartao('Premissas do cálculo', 'documento', calc)}
+        <p style="margin:0">Cálculo a confirmar. Investimento: plataforma R$ 18 a 30 mi em 24 meses, drones R$ 2,5 a 3,5 mi de equipamento e R$ 2 a 3 mi por ano de operação, sustentação R$ 4 a 6 mi por ano a partir do ano 3. Rampa de resultado: 25% no ano 1, 60% no ano 2, 100% a partir do ano 3.</p>
+      </div>`;
+  };
+
+  // ===== Drones 24h =====
+  const COR_DRONE = { pronta: '#10B981', 'em voo': '#1D4ED8', recarregando: '#F59E0B' };
+  const CLS_DRONE = { pronta: 'ok', 'em voo': 'info', recarregando: 'alerta' };
+  const CLS_MISSAO = { 'a caminho': 'info', 'no local': 'alerta', 'resolvida sem viatura': 'ok', 'equipe acionada': 'neutro' };
+  const COR_TIPO = { 'Ampliação não declarada': '#1D4ED8', 'Nova edificação': '#EF4444', 'Piscina': '#0891B2', 'Mudança de uso para comércio': '#7C3AED', 'Cobertura ou edícula': '#F59E0B' };
+  const CLS_DIV = { 'em análise': 'alerta', notificado: 'info', regularizado: 'ok' };
+  const fmtSeg = s => Math.floor(s / 60) + ' min' + (s % 60 ? ' ' + (s % 60) + ' s' : '');
+  const distKm = (a, b) => { const x = (b.lng - a.lng) * 111.32 * Math.cos(a.lat * Math.PI / 180), y = (b.lat - a.lat) * 110.57; return Math.sqrt(x * x + y * y); };
+  M.drones = function (m, sub) {
+    const aba = sub === 'tributos' ? 'tributos' : 'monitor';
+    depois(() => $$('.abas-g button').forEach(b => b.addEventListener('click', () => { location.hash = '#/drones' + (b.dataset.aba === 'tributos' ? '/tributos' : ''); })));
+    return cab(m, aba === 'monitor' ? '<span class="ao-vivo">ao vivo</span>' : '') +
+      `<div class="abas-g" role="tablist"><button role="tab" data-aba="monitor" class="${aba === 'monitor' ? 'on' : ''}" aria-selected="${aba === 'monitor'}">Monitoramento 24h</button><button role="tab" data-aba="tributos" class="${aba === 'tributos' ? 'on' : ''}" aria-selected="${aba === 'tributos'}">Mapeamento para tributos</button></div>` +
+      (aba === 'tributos' ? dronesTributos() : dronesMonitor());
+  };
+
+  function dronesMonitor() {
+    const D = S.drones, B = D.bases;
+    const est = { missoes: D.missoesHoje, somaSeg: D.tempoMedioSeg * D.missoesHoje, semViatura: Math.round(D.missoesHoje * D.pctSemViatura / 100) };
+    const log = D.missoes.slice();
+    const iconeBase = b => L.divIcon({ className: '', html: `<div class="base-drone" style="background:${COR_DRONE[b.status]}">${I('drone')}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
+    const popBase = b => `<b>${esc(b.nome)}</b><br>Status: ${b.status}<br>Raio de ${b.raioKm} km · ${b.voosHoje} voos hoje<br>Bateria ${b.bateria}%`;
+    depois(() => {
+      const desenharBases = () => { const el = $('#lista-bases'); if (el) el.innerHTML = B.map(b => `<div class="base-item"><span class="ic-st" style="background:${COR_DRONE[b.status]}">${I('drone')}</span><div class="txt"><b>${esc(b.nome)}</b><span class="peq mut">${b.voosHoje} voos hoje · bateria ${b.bateria}%</span></div><span class="pilula ${CLS_DRONE[b.status]}">${b.status}</span></div>`).join(''); };
+      const desenharFeed = () => { const f = $('#feed-drones'); if (f) f.innerHTML = log.slice(0, 14).map(x => `<div class="feed-item">${I('drone')}<div><strong>${esc(x.origem)}</strong> · ${esc(x.bairro)}<div class="meta">${esc(x.base)} · chegada em ${fmtSeg(x.chegadaSeg)} · ${x.hora}</div></div><div class="acoes"><span class="pilula ${CLS_MISSAO[x.status]}">${x.status}</span></div></div>`).join(''); };
+      const kpis = () => {
+        $('#k-missoes').textContent = BD.num(est.missoes);
+        $('#k-chegada').textContent = fmtSeg(Math.round(est.somaSeg / est.missoes));
+        $('#k-semviatura').textContent = BD.pct(est.semViatura / est.missoes * 100, 0);
+      };
+      const mapa = mapaEm('mapa-drones');
+      const marc = [], circ = [], voos = [], recarga = {};
+      if (mapa) B.forEach((b, i) => {
+        circ[i] = L.circle([b.lat, b.lng], { radius: b.raioKm * 1000, color: COR_DRONE[b.status], weight: 1.5, fillColor: COR_DRONE[b.status], fillOpacity: .07 }).addTo(mapa);
+        marc[i] = L.marker([b.lat, b.lng], { icon: iconeBase(b) }).addTo(mapa).bindPopup(popBase(b));
+      });
+      const mudar = (i, st) => {
+        B[i].status = st;
+        if (st === 'recarregando') recarga[i] = 30;
+        if (mapa) { marc[i].setIcon(iconeBase(B[i])); marc[i].setPopupContent(popBase(B[i])); circ[i].setStyle({ color: COR_DRONE[st], fillColor: COR_DRONE[st] }); }
+        desenharBases();
+      };
+      function lancar(i, alvo, origem, bairro, contar) {
+        const b = B[i];
+        const seg = Math.max(90, Math.min(210, Math.round(45 + distKm(b, alvo) * 55)));
+        const x = { origem, bairro, base: b.nome, chegadaSeg: seg, status: 'a caminho', hora: BD.hora().slice(0, 5) };
+        log.unshift(x); log.length = Math.min(log.length, 30);
+        b.voosHoje++;
+        mudar(i, 'em voo');
+        // tempo comprimido: 1 s na tela equivale a 20 s de voo (ticks de 200 ms)
+        const v = { i, alvo, x, fase: 'ida', passo: 0, passos: Math.max(5, Math.round(seg / 20 * 5)) };
+        if (mapa) {
+          v.alvoM = L.circleMarker([alvo.lat, alvo.lng], { radius: 9, color: '#EF4444', weight: 2, fillColor: '#EF4444', fillOpacity: .25 }).addTo(mapa).bindPopup(`<b>${esc(origem)}</b><br>${esc(bairro)}`);
+          v.rota = L.polyline([[b.lat, b.lng], [alvo.lat, alvo.lng]], { color: '#1D4ED8', weight: 2, dashArray: '4 6', opacity: .7 }).addTo(mapa);
+          v.m = L.marker([b.lat, b.lng], { icon: L.divIcon({ className: '', html: `<div class="drone-voo">${I('drone')}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }), zIndexOffset: 1000 }).addTo(mapa);
+        }
+        voos.push(v);
+        if (contar) { est.missoes++; est.somaSeg += seg; }
+        desenharFeed(); kpis();
+      }
+      const tira = l => { if (l && mapa && mapa.hasLayer(l)) mapa.removeLayer(l); };
+      const tick = setInterval(() => {
+        Object.keys(recarga).forEach(i => { if (--recarga[i] <= 0) { delete recarga[i]; mudar(+i, 'pronta'); } });
+        for (let k = voos.length - 1; k >= 0; k--) {
+          const v = voos[k], b = B[v.i];
+          v.passo++;
+          if (v.fase === 'local') {
+            if (v.passo < 20) continue;
+            const resolvida = Math.random() < 0.3;
+            v.x.status = resolvida ? 'resolvida sem viatura' : 'equipe acionada';
+            if (resolvida) est.semViatura++;
+            tira(v.alvoM);
+            v.fase = 'volta'; v.passo = 0;
+            desenharFeed(); kpis();
+            continue;
+          }
+          const t = Math.min(1, v.passo / v.passos), p = v.fase === 'volta' ? 1 - t : t;
+          if (v.m) v.m.setLatLng([b.lat + (v.alvo.lat - b.lat) * p, b.lng + (v.alvo.lng - b.lng) * p]);
+          if (t < 1) continue;
+          if (v.fase === 'ida') { v.fase = 'local'; v.passo = 0; v.x.status = 'no local'; desenharFeed(); }
+          else { tira(v.m); tira(v.rota); voos.splice(k, 1); mudar(v.i, 'recarregando'); }
+        }
+      }, 200);
+      const perto = (alvo, lista) => lista.sort((a, c) => distKm(B[a], alvo) - distKm(B[c], alvo))[0];
+      const pontoPerto = b => ({ lat: b.lat + (Math.random() - .5) * 0.014, lng: b.lng + (Math.random() - .5) * 0.014 });
+      // bases que já estão em voo ao abrir o módulo ganham uma missão em andamento
+      B.forEach((b, i) => {
+        if (b.status === 'recarregando') recarga[i] = 25;
+        if (b.status !== 'em voo') return;
+        const bairro = DADOS.bairros.slice().sort((a, c) => distKm(b, a) - distKm(b, c))[1];
+        lancar(i, pontoPerto(bairro), BD.sortear(DADOS.modelosFeed.drones), bairro.nome, false);
+      });
+      const parar = BD.aCada(5, 9, () => {
+        const bairro = BD.sortear(DADOS.bairros), alvo = pontoPerto(bairro);
+        const livres = B.map((_, i) => i).filter(i => B[i].status === 'pronta');
+        if (livres.length) lancar(perto(alvo, livres), alvo, BD.sortear(DADOS.modelosFeed.drones), bairro.nome, true);
+      });
+      aoSair(() => { clearInterval(tick); parar(); });
+      desenharBases(); desenharFeed(); kpis();
+    });
+    const leg = Object.keys(COR_DRONE).map(k => `<span><i style="background:${COR_DRONE[k]}"></i>${k}</span>`).join('') + '<span><i style="background:#EF4444"></i>ocorrência</span>';
+    return `
+      <div class="kpis k6">
+        ${kpi({ icone: 'drone', rot: 'Bases automáticas', val: B.length, det: 'Drone em estação de recarga, raio de 2 km' })}
+        ${kpi({ icone: 'mapa', rot: 'Cobertura do território', val: '100%', det: BD.num(R.areaKm2.valor, 1) + ' km² cobertos', cor: 'verde', selo: real(R.areaKm2.fonte) })}
+        ${kpi({ icone: 'relogio', rot: 'Tempo médio de chegada', val: fmtSeg(D.tempoMedioSeg), id: 'k-chegada', det: 'Do alerta ao drone no local' })}
+        ${kpi({ icone: 'alvo', rot: 'Missões hoje', val: BD.num(D.missoesHoje), id: 'k-missoes', det: 'Atualiza a cada novo voo', cor: 'ambar' })}
+        ${kpi({ icone: 'calendario', rot: 'Horas de voo no mês', val: BD.num(D.horasVooMes) + ' h', det: 'Soma das 7 bases' })}
+        ${kpi({ icone: 'escudo', rot: 'Resolvidas sem deslocar viatura', val: BD.pct(D.pctSemViatura, 0), id: 'k-semviatura', det: 'Ocorrências encerradas só com o drone', cor: 'verde' })}
+      </div>
+      <div class="grade g21">
+        <div class="cartao">${topoCartao('Bases e voos agora', 'mapa', sim())}<div class="legenda-st">${leg}</div><div id="mapa-drones" class="mapa m-alto" role="region" aria-label="Mapa das bases de drones e dos voos em andamento"></div></div>
+        <div class="cartao">${topoCartao('Missões ao vivo', 'sino', '<span class="ao-vivo">ao vivo</span>' + sim())}<div class="feed feed-m-alto" id="feed-drones" aria-live="polite"></div></div>
+      </div>
+      <div class="grade g21" style="margin-top:16px">
+        <div class="cartao">${topoCartao('Status das bases', 'drone', sim())}<div class="bases-lista" id="lista-bases"></div></div>
+        <div class="cartao info-box">${topoCartao('Referência e conformidade', 'escudo', real(R.chulaVista.fonte))}
+          <p>Referência internacional: em Chula Vista (EUA) o drone chegou em média em ${R.chulaVista.chegadaSeg} segundos e mais de ${R.chulaVista.pctSemViatura}% dos chamados foram resolvidos sem enviar viatura (Polícia de Chula Vista).</p>
+          <p class="peq mut" style="margin:0">Operação com autorização da ANAC (RBAC-E 94) e acesso ao espaço aéreo pelo DECEA (ICA 100-40).</p>
+        </div>
+      </div>`;
+  }
+
+  function dronesTributos() {
+    const MP = S.mapeamento, Im = MP.imoveis, ip = R.iptu2026;
+    const TIPOS = Object.keys(COR_TIPO);
+    const pontoTipo = t => `<span class="linha" style="gap:6px;white-space:nowrap"><span class="ponto-tipo" style="background:${COR_TIPO[t]}"></span>${esc(t)}</span>`;
+    const popImovel = x => `<b>${x.inscricao}</b><br>${esc(x.tipo)} · ${esc(x.bairro)}<br>${BD.num(x.areaCadastrada)} m² cadastrados, ${BD.num(x.areaMedida)} m² medidos<br>IPTU ${BD.brl(x.iptuAtual, false)} para ${BD.brl(x.iptuRevisado, false)}`;
+    let tab;
+    depois(() => {
+      const mapa = mapaEm('mapa-trib');
+      if (mapa) BD.controleCamadas(mapa, $('#cam-trib'), TIPOS.map((t, i) => ({ id: 't' + i, nome: t, cor: COR_TIPO[t], on: true, grupo: g(Im.filter(x => x.tipo === t), COR_TIPO[t], 7, popImovel) })));
+      tab = BD.tabela($('#t-trib'), {
+        dados: Im, placeholder: 'Buscar inscrição, bairro ou tipo', altura: 460, ordem: { col: 7, dir: -1 },
+        colunas: [
+          { chave: 'inscricao', titulo: 'Inscrição', fmt: v => `<span class="num">${v}</span>` },
+          { chave: 'bairro', titulo: 'Bairro' },
+          { chave: 'tipo', titulo: 'Tipo', fmt: pontoTipo },
+          { chave: 'areaCadastrada', titulo: 'Área cadastrada', dir: true, fmt: v => BD.num(v) + ' m²' },
+          { chave: 'areaMedida', titulo: 'Área medida', dir: true, fmt: v => BD.num(v) + ' m²' },
+          { chave: 'difPct', titulo: 'Diferença', dir: true, fmt: v => `<span class="vermelho-t forte">+${BD.pct(v, 0)}</span>` },
+          { chave: 'iptuAtual', titulo: 'IPTU atual', dir: true, fmt: v => BD.brl(v, false) },
+          { chave: 'iptuRevisado', titulo: 'IPTU revisado estimado', dir: true, fmt: (v, r) => `${BD.brl(v, false)} <span class="verde-t peq forte">+${BD.brl(v - r.iptuAtual, false)}</span>` },
+          { chave: 'status', titulo: 'Status', ordenar: r => ['em análise', 'notificado', 'regularizado'].indexOf(r.status), fmt: v => `<span class="pilula ${CLS_DIV[v]}">${v}</span>` },
+          { chave: 'inscricao', titulo: 'Ação', ordenar: () => 0, fmt: (v, r) => r.status === 'em análise' ? `<button class="btn peq sec" data-notif="${v}">Gerar notificação</button>` : '<span class="peq mut">sem ação</span>' }
+        ],
+        filtros: [
+          { rotulo: 'Tipo', opcoes: TIPOS, teste: (r, v) => r.tipo === v },
+          { rotulo: 'Status', opcoes: ['em análise', 'notificado', 'regularizado'], teste: (r, v) => r.status === v }
+        ]
+      });
+      $('#t-trib').addEventListener('click', e => {
+        const b = e.target.closest('[data-notif]'); if (!b) return;
+        const x = Im.find(i => i.inscricao === b.dataset.notif);
+        x.status = 'notificado'; tab.atualizar(Im);
+        BD.toast(`Notificação de revisão cadastral gerada para ${x.inscricao} (simulação)`);
+      });
+    });
+    const porTipo = TIPOS.map(t => { const l = Im.filter(x => x.tipo === t); return { t, n: l.length, adic: soma(l, x => x.iptuRevisado - x.iptuAtual) }; });
+    const maxAd = Math.max.apply(null, porTipo.map(x => x.adic));
+    return `
+      <div class="kpis k5">
+        ${kpi({ icone: 'predio', rot: 'Imóveis tributados no IPTU 2026', val: BD.num(ip.imoveis), det: 'Base do cadastro imobiliário', selo: real(ip.fonte) })}
+        ${kpi({ icone: 'moeda', rot: 'Lançamento do IPTU 2026', val: BD.brl(ip.lancamento, false), det: 'Valor lançado no ano', cor: 'verde', selo: real(ip.fonte) })}
+        ${kpi({ icone: 'drone', rot: 'Imóveis já sobrevoados no ciclo', val: BD.pct(MP.sobrevoadosPct, 0), det: BD.num(MP.imoveisSobrevoados) + ' imóveis com imagem nova' })}
+        ${kpi({ icone: 'camada', rot: 'Divergências encontradas', val: BD.num(MP.divergencias), det: 'Área ou uso diferente do cadastro', cor: 'ambar' })}
+        ${kpi({ icone: 'tendencia', rot: 'IPTU adicional estimado por ano', val: 'R$ ' + BD.num(MP.iptuAdicionalAno.conservador / 1e6, 1) + ' a ' + BD.num(MP.iptuAdicionalAno.meta / 1e6, 1) + ' mi', det: 'Conservador a meta, ver Investimento e retorno', cor: 'verde', selo: BD.seloCalc() })}
+      </div>
+      <div class="grade g21" style="margin-bottom:16px">
+        <div class="cartao">${topoCartao('Divergências no mapa', 'mapa', sim())}<div id="cam-trib"></div><div id="mapa-trib" class="mapa m-medio" role="region" aria-label="Mapa dos imóveis com divergência por tipo"></div></div>
+        <div class="cartao">${topoCartao('Amostra por tipo', 'barras', sim())}
+          ${porTipo.map(x => `<div style="padding:8px 0;border-bottom:1px solid #F1F5F9"><div class="linha entre peq">${pontoTipo(x.t)}<b class="num">${x.n}</b></div><div style="margin-top:6px">${barraMini(x.adic, maxAd, COR_TIPO[x.t], '+' + BD.compacto(x.adic))}</div></div>`).join('')}
+          <p class="peq mut" style="margin:10px 0 0">IPTU adicional por ano somado na amostra de ${Im.length} imóveis.</p>
+        </div>
+      </div>
+      <div class="cartao">${topoCartao('Imóveis com divergência (amostra)', 'camada', sim())}
+        <p class="peq mut" style="margin-top:-6px">Na prática, cada imóvel passa por conferência do fiscal antes de qualquer cobrança.</p>
+        <div id="t-trib"></div>
+      </div>`;
+  }
+
+  // ===== Mapa de demandas =====
+  M.demandas = function (m) {
+    const OV = R.ouvidoria2025;
+    const TEMAS = DADOS.modelosFeed.temasDemanda, CANAIS = DADOS.modelosFeed.canaisDemanda;
+    const ICONE_TEMA = {};
+    TEMAS.forEach(t => { ICONE_TEMA[t.tema] = t.icone; });
+    const LIM_P = { hoje: 1, '7': 7, '30': 30 };
+    const filtro = { tema: '', canal: '', periodo: '7' };
+    const todas = () => demandasVivas.concat(S.demandas);
+    const filtradas = () => todas().filter(d => d.diasAtras < LIM_P[filtro.periodo] && (!filtro.tema || d.tema === filtro.tema) && (!filtro.canal || d.canal === filtro.canal));
+    const contar = (l, k) => { const c = {}; l.forEach(d => { c[d[k]] = (c[d[k]] || 0) + 1; }); return Object.keys(c).map(x => ({ nome: x, n: c[x] })).sort((a, b) => b.n - a.n); };
+    const resumo = (l, nome, extra) => {
+      const res = l.filter(d => d.status === 'resolvida');
+      return Object.assign({ bairro: nome, total: l.length, abertas: l.length - res.length, resolvidas: res.length, prazo: res.length ? media(res, d => d.prazoDias) : null, satisfacao: res.length ? media(res, d => d.satisfacao) : null }, extra);
+    };
+    const porBairro = l => DADOS.bairros.map(b => resumo(l.filter(d => d.bairro === b.nome), b.nome, { lat: b.lat, lng: b.lng }));
+    // bairro da visita: vem da busca global ou é o que tem mais demandas abertas
+    let visita = DADOS.bairros.some(b => b.nome === buscaPendente) ? buscaPendente : porBairro(todas()).sort((a, b) => b.abertas - a.abertas)[0].bairro;
+    if (visita === buscaPendente) buscaPendente = '';
+    const semana = todas().filter(d => d.diasAtras < 7), anterior = todas().filter(d => d.diasAtras >= 7 && d.diasAtras < 14);
+    const altas = contar(semana, 'tema').slice(0, 6).map(t => { const a = anterior.filter(d => d.tema === t.nome).length; return Object.assign({ antes: a, var: a ? (t.n - a) / a * 100 : 100 }, t); });
+    const itemDemanda = d => `<div class="feed-item">${I(d.icone)}<div><strong>${esc(d.tema)}</strong> · ${esc(d.bairro)}<div class="meta">${d.protocolo} · ${esc(d.canal)} · ${d.hora || 'hoje'}</div></div><div class="acoes"><span class="pilula ${d.status === 'aberta' ? 'alerta' : 'ok'}">${d.status}</span></div></div>`;
+    const fmtNulo = (v, f) => v === null ? '<span class="mut">sem dado</span>' : f(v);
+    let mapa, camada, tab;
+    function desenharPauta() {
+      const l = todas().filter(d => d.bairro === visita);
+      const r = resumo(l, visita);
+      const topo = contar(l.filter(d => d.status === 'aberta'), 'tema').slice(0, 5);
+      const ent = S.entregas.filter(e => e.bairro === visita);
+      const hoje = new Date(DADOS.geradoEm + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+      $('#pauta-corpo').innerHTML = `
+        <div class="pauta-cab"><h2>Pauta da visita: ${esc(visita)}</h2><p class="peq mut">Preparada em ${hoje} pelo Barueri Digital, com as demandas dos últimos 30 dias de todos os canais.</p></div>
+        <div class="pauta-nums">
+          <div><b class="num">${BD.num(r.abertas)}</b><span>demandas abertas</span></div>
+          <div><b class="num">${BD.num(r.resolvidas)}</b><span>resolvidas em 30 dias</span></div>
+          <div><b class="num">${r.satisfacao === null ? 'sem dado' : BD.num(r.satisfacao, 1) + ' de 5'}</b><span>satisfação dos moradores</span></div>
+          <div><b class="num">${r.prazo === null ? 'sem dado' : BD.num(r.prazo, 1) + ' dias'}</b><span>prazo médio de solução</span></div>
+        </div>
+        <div class="grade g2">
+          <div><h3>5 maiores demandas abertas</h3><ol class="pauta-lista">${topo.length ? topo.map(t => `<li>${I(ICONE_TEMA[t.nome] || 'alerta')}<span>${esc(t.nome)}</span><b class="num">${t.n}</b></li>`).join('') : '<li><span>Nenhuma demanda aberta</span></li>'}</ol></div>
+          <div><h3>Você pediu, a prefeitura fez</h3><ul class="pauta-lista">${ent.map(e => `<li>${I('check')}<span>${esc(e.titulo)}<small>${BD.data(e.data)} · ${e.pedidos} pedidos de moradores</small></span></li>`).join('')}</ul></div>
+        </div>`;
+    }
+    function atualizar() {
+      const l = filtradas();
+      const pb = porBairro(l);
+      const tot = resumo(l, '');
+      $('#resumo-dem').innerHTML = `<b class="num">${BD.num(tot.total)}</b> demandas · <b class="num">${BD.num(tot.abertas)}</b> abertas · <b class="num">${BD.num(tot.resolvidas)}</b> resolvidas${tot.satisfacao === null ? '' : ` · satisfação <b class="num">${BD.num(tot.satisfacao, 1)}</b>`}`;
+      if (tab) tab.atualizar(pb);
+      if (!mapa) return;
+      if (camada) mapa.removeLayer(camada);
+      const max = Math.max.apply(null, pb.map(x => x.total).concat([1]));
+      camada = L.layerGroup(pb.filter(x => x.total).map(x => {
+        const fatia = x.abertas / x.total, cor = fatia > 0.5 ? '#EF4444' : fatia > 0.3 ? '#F59E0B' : '#1D4ED8';
+        return L.circle([x.lat, x.lng], { radius: 170 + Math.sqrt(x.total / max) * 650, color: cor, weight: 1.5, fillColor: cor, fillOpacity: .15 + .3 * x.total / max })
+          .bindPopup(`<b>${esc(x.bairro)}</b><br>${x.total} demandas · ${x.abertas} abertas<br>Tema principal: ${esc(contar(l.filter(d => d.bairro === x.bairro), 'tema')[0].nome)}`)
+          .bindTooltip(String(x.total), { permanent: true, direction: 'center', className: 'rotulo-circulo' });
+      })).addTo(mapa);
+    }
+    depois(() => {
+      mapa = mapaEm('mapa-dem');
+      tab = BD.tabela($('#t-bairros'), {
+        dados: porBairro(filtradas()), busca: false, altura: 420, ordem: { col: 1, dir: -1 },
+        colunas: [
+          { chave: 'bairro', titulo: 'Bairro' },
+          { chave: 'abertas', titulo: 'Abertas', dir: true, fmt: v => `<b class="num">${v}</b>` },
+          { chave: 'resolvidas', titulo: 'Resolvidas', dir: true },
+          { chave: 'prazo', titulo: 'Prazo médio', dir: true, fmt: v => fmtNulo(v, x => BD.num(x, 1) + ' dias') },
+          { chave: 'satisfacao', titulo: 'Satisfação', dir: true, fmt: v => fmtNulo(v, x => BD.num(x, 1) + ' de 5') }
+        ],
+        aoRender: tb => $$('tr[data-idx]', tb).forEach(tr => { tr.style.cursor = 'pointer'; tr.title = 'Clique para montar a pauta da visita'; })
+      });
+      $('#t-bairros').addEventListener('click', e => {
+        const tr = e.target.closest('tbody tr[data-idx]'); if (!tr) return;
+        visita = tab.dados()[+tr.dataset.idx].bairro; $('#sel-bairro').value = visita; desenharPauta();
+        $('#pauta').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      atualizar();
+      $('#filtros-dem').addEventListener('change', e => { const s = e.target.closest('select'); if (s) { filtro[s.dataset.k] = s.value; atualizar(); } });
+      const feed = $('#feed-dem');
+      const desenharFeed = () => { feed.innerHTML = todas().filter(d => d.diasAtras === 0).slice(0, 12).map(itemDemanda).join(''); };
+      desenharFeed();
+      const parar = BD.aCada(4, 7, () => {
+        const t = TEMAS[Math.floor(Math.random() * TEMAS.length)], b = BD.sortear(DADOS.bairros);
+        demandasVivas.unshift({ protocolo: 'BD-2026-' + String(Math.floor(130000 + Math.random() * 9000)), tema: t.tema, icone: t.icone, canal: BD.sortear(CANAIS), bairro: b.nome, lat: b.lat, lng: b.lng, diasAtras: 0, status: 'aberta', prazoDias: null, satisfacao: null, hora: BD.hora() });
+        desenharFeed(); atualizar();
+        if (demandasVivas[0].bairro === visita) desenharPauta();
+      });
+      aoSair(parar);
+      $('#sel-bairro').addEventListener('change', e => { visita = e.target.value; desenharPauta(); });
+      $('#exportar-pauta').addEventListener('click', () => {
+        document.body.classList.add('imprimir-pauta');
+        window.addEventListener('afterprint', () => document.body.classList.remove('imprimir-pauta'), { once: true });
+        window.print();
+      });
+      desenharPauta();
+      BD.grafico('g-ouv', {
+        type: 'bar',
+        data: { labels: OV.temas.map(t => t.tema), datasets: [{ label: 'Manifestações em 2025', data: OV.temas.map(t => t.total), backgroundColor: BD.CORES[0], borderRadius: 4, maxBarThickness: 18 }] },
+        options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + BD.num(c.raw) + ' manifestações' } } }, scales: { x: { beginAtZero: true, ticks: { callback: v => BD.num(v) } }, y: { grid: { display: false }, ticks: { font: { size: 11 } } } } }
+      });
+    });
+    const opc = (k, rot, lista) => `<label class="peq forte" for="f-${k}">${rot}</label><select class="entrada" id="f-${k}" data-k="${k}">${lista.map(o => `<option value="${esc(o[0])}"${filtro[k] === o[0] ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+    const fonte = real(OV.fonte);
+    return cab(m, `<span class="ao-vivo">ao vivo</span>`) + `
+      <div class="kpis">
+        ${kpi({ icone: 'megafone', rot: 'Manifestações na Ouvidoria Geral em 2025', val: BD.num(OV.geral), det: `${BD.num(OV.total)} somando Ouvidoria da Saúde (${BD.num(OV.saude)}) e da Guarda (${BD.num(OV.guarda)})`, selo: fonte })}
+        ${kpi({ icone: 'alerta', rot: 'São reclamações', val: OV.pctReclamacoes + '%', det: 'Do total da Ouvidoria Geral', cor: 'ambar', selo: fonte })}
+        ${kpi({ icone: 'relogio', rot: 'Respondidas em mais de 15 dias', val: OV.pctAcima15Dias + '%', det: 'Mais da metade espera mais de duas semanas', cor: 'vermelho', selo: fonte })}
+        ${kpi({ icone: 'camada', rot: 'Canais diferentes de entrada', val: OV.canais, det: 'A plataforma junta todos num só mapa', selo: fonte })}
+      </div>
+      <div class="grade g2" style="margin-bottom:16px">
+        <div class="cartao">${topoCartao('Principais temas da Ouvidoria em 2025', 'barras', fonte)}<div class="graf" style="height:300px"><canvas id="g-ouv" role="img" aria-label="Gráfico de barras dos principais temas da Ouvidoria em 2025"></canvas></div></div>
+        <div class="cartao">${topoCartao('Temas em alta nesta semana', 'tendencia', sim())}
+          <div class="temas-alta">${altas.map(t => { const sobe = t.var > 0; return `<div class="tema">${I(ICONE_TEMA[t.nome] || 'alerta')}<div class="txt"><b>${esc(t.nome)}</b><span class="peq mut">${t.n} nesta semana · ${t.antes} na anterior</span></div><span class="tend ${sobe ? 'sobe' : 'desce'}">${I(sobe ? 'tendencia' : 'queda', '', 16)}${sobe ? '+' : ''}${BD.pct(t.var, 0)}</span></div>`; }).join('')}</div>
+        </div>
+      </div>
+      <div class="cartao" style="margin-bottom:16px">
+        <div class="filtros-dem" id="filtros-dem">
+          <div>${opc('tema', 'Tema', [['', 'Todos os temas']].concat(TEMAS.map(t => [t.tema, t.tema])))}</div>
+          <div>${opc('canal', 'Canal', [['', 'Todos os canais']].concat(CANAIS.map(c => [c, c])))}</div>
+          <div>${opc('periodo', 'Período', [['hoje', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias']])}</div>
+          <p class="peq mut" id="resumo-dem" style="margin:0"></p>
+        </div>
+      </div>
+      <div class="grade g21" style="margin-bottom:16px">
+        <div class="cartao">${topoCartao('Demandas por bairro, todos os canais', 'mapa', sim())}<p class="peq mut" style="margin-top:-6px">Círculo maior, mais demandas. Vermelho: mais da metade ainda aberta. Canais: ${CANAIS.join(', ')}.</p><div id="mapa-dem" class="mapa m-alto" role="region" aria-label="Mapa de demandas por bairro"></div></div>
+        <div class="cartao">${topoCartao('Novas demandas', 'sino', '<span class="ao-vivo">ao vivo</span>' + sim())}<div class="feed feed-m-alto" id="feed-dem" aria-live="polite"></div></div>
+      </div>
+      <div class="cartao" style="margin-bottom:16px">${topoCartao('Ranking de bairros', 'estrela', sim())}<p class="peq mut" style="margin-top:-6px">Segue os filtros acima. Clique em um bairro para montar a pauta da visita.</p><div id="t-bairros"></div></div>
+      <div class="cartao pauta" id="pauta">
+        <div class="pauta-controles">${topoCartao('Visita ao bairro', 'usuarios', sim())}
+          <div class="linha" style="flex-wrap:wrap;margin-bottom:12px"><label class="peq forte" for="sel-bairro">Bairro</label><select class="entrada" id="sel-bairro" style="max-width:260px">${DADOS.bairros.map(b => `<option${b.nome === visita ? ' selected' : ''}>${esc(b.nome)}</option>`).join('')}</select><button class="btn" id="exportar-pauta">${I('documento')} Exportar pauta (PDF)</button></div>
+        </div>
+        <div id="pauta-corpo"></div>
+      </div>
+      <p class="peq mut nota-conf">Uso institucional: prestação de contas sem promoção pessoal (CF, art. 37, § 1º) e respeito às condutas vedadas da Lei 9.504/97 em período eleitoral.</p>`;
+  };
+
+  // ===== Agilidade nas decisões =====
+  M.agilidade = function (m) {
+    const OV = R.ouvidoria2025, calc = BD.seloCalc();
+    const CICLO = [
+      ['Identificar o problema', 30, 'reclamação chega e espera triagem', 1, 'mapa de demandas ao vivo'],
+      ['Levantar dados', 45, 'ofícios e planilhas entre secretarias', 2, 'base única'],
+      ['Vistoria de campo', 30, '', 2, 'drone'],
+      ['Decidir', 30, '', 10, 'painel com custo e impacto']
+    ];
+    const totHoje = soma(CICLO, x => x[1]), totCom = soma(CICLO, x => x[3]);
+    const imoveis = R.iptu2026.imoveis, diasPe = Math.floor(imoveis / 20), fiscais = Math.round(diasPe / 222);
+    // padrão de 18,615 dias: estimativa a partir das faixas de prazo da Ouvidoria 2025 (exibida como 18,6)
+    const PCT15 = OV.pctAcima15Dias / 100;
+    depois(() => {
+      const calcular = () => {
+        const hoje = +$('#sl-hoje').value, meta = +$('#sl-meta').value, vol = +$('#sl-vol').value;
+        $('#v-hoje').textContent = BD.num(hoje, 1) + ' dias';
+        $('#v-meta').textContent = BD.num(meta, 1) + ' dias';
+        $('#v-vol').textContent = BD.num(vol);
+        const red = hoje > meta ? (hoje - meta) / hoje : 0, acima = Math.round(vol * PCT15);
+        $('#r-poupados').textContent = BD.num(Math.max(0, Math.round(vol * (hoje - meta))));
+        $('#r-acima').textContent = BD.num(acima);
+        $('#r-reducao').textContent = BD.pct(red * 100, 0);
+        $('#r-reducao-det').textContent = `menos espera; cerca de ${BD.num(Math.round(acima * (1 - red)))} ainda acima de 15 dias`;
+      };
+      $$('.calc input').forEach(i => i.addEventListener('input', calcular));
+      calcular();
+      BD.grafico('g-ciclo', {
+        type: 'bar',
+        data: { labels: ['Hoje', 'Com a plataforma'], datasets: CICLO.map((x, i) => ({ label: x[0], data: [x[1], x[3]], backgroundColor: BD.CORES[i], borderColor: '#fff', borderWidth: 1, maxBarThickness: 46 })) },
+        options: { indexAxis: 'y', plugins: { legend: { position: 'top', align: 'start' }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${c.raw} dias` } } }, scales: { x: { stacked: true, beginAtZero: true, ticks: { callback: v => v + ' d' } }, y: { stacked: true, grid: { display: false } } } }
+      });
+    });
+    return cab(m, `<div class="selos">${calc}</div>`) + `
+      <div class="cartao" style="margin-bottom:16px">${topoCartao('Calculadora do tempo de resposta ao cidadão', 'agilidade', calc)}
+        <div class="grade g2 calc">
+          <div>
+            <div class="campo-sl"><div class="linha entre"><label for="sl-hoje" class="peq forte">Tempo médio de resposta hoje</label><b class="num" id="v-hoje"></b></div><input type="range" id="sl-hoje" min="5" max="40" step="any" value="18.615"><span class="peq mut">estimado a partir das faixas da Ouvidoria 2025</span></div>
+            <div class="campo-sl"><div class="linha entre"><label for="sl-meta" class="peq forte">Meta com a plataforma</label><b class="num" id="v-meta"></b></div><input type="range" id="sl-meta" min="1" max="15" step="0.1" value="4.6"></div>
+            <div class="campo-sl"><div class="linha entre"><label for="sl-vol" class="peq forte">Volume anual de manifestações</label><b class="num" id="v-vol"></b></div><input type="range" id="sl-vol" min="2000" max="30000" step="1" value="${OV.geral}"><span class="peq mut">padrão: Ouvidoria Geral 2025 ${real(OV.fonte)}</span></div>
+          </div>
+          <div class="simulador-res res-col">
+            <div><b id="r-poupados"></b><span>dias de espera poupados por ano</span></div>
+            <div><b id="r-acima"></b><span>manifestações hoje acima de 15 dias (${OV.pctAcima15Dias}% do volume)</span></div>
+            <div><b id="r-reducao"></b><span id="r-reducao-det"></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="grade g2" style="margin-bottom:16px">
+        <div class="cartao">${topoCartao('Ciclo de decisão de um projeto (estimativa nossa)', 'relogio', calc)}
+          <div class="tabela-wrap"><table class="tabela estatica"><thead><tr><th scope="col">Etapa</th><th scope="col">Hoje</th><th scope="col">Com a plataforma</th></tr></thead><tbody>
+            ${CICLO.map(x => `<tr><td><b>${x[0]}</b></td><td><span class="num forte">${x[1]} dias</span>${x[2] ? `<br><span class="peq mut">${x[2]}</span>` : ''}</td><td><span class="num forte verde-t">${x[3]} ${x[3] === 1 ? 'dia' : 'dias'}</span><br><span class="peq mut">${x[4]}</span></td></tr>`).join('')}
+            <tr><td><b>Acompanhar execução</b></td><td><span class="mut">sem painel</span></td><td><span class="forte verde-t">diário</span></td></tr>
+            <tr class="total"><td>Total</td><td class="num">${totHoje} dias</td><td class="num verde-t">${totCom} dias</td></tr>
+          </tbody></table></div>
+          <p class="forte" style="margin:12px 0 0">Total hoje ${totHoje} dias contra ${totCom} dias: decisão até ${Math.round(totHoje / totCom)} vezes mais rápida.</p>
+        </div>
+        <div class="cartao">${topoCartao('Dias por etapa: hoje x com a plataforma', 'barras', calc)}<div class="graf" style="height:300px"><canvas id="g-ciclo" role="img" aria-label="Gráfico de barras empilhadas comparando os dias de cada etapa hoje e com a plataforma"></canvas></div></div>
+      </div>
+      <div class="grade g2">
+        <div class="cartao">${topoCartao('Vistoria de ' + BD.num(imoveis) + ' imóveis', 'drone', real(R.iptu2026.fonte) + calc)}
+          <div class="comparativo">
+            <div><span class="peq mut">A pé</span><b class="num">${BD.num(diasPe)} dias de trabalho</b><span class="peq">20 imóveis por dia por fiscal: ${fiscais} fiscais por um ano inteiro</span></div>
+            <div class="bom"><span class="peq mut">Por drone</span><b class="num">cerca de 1 mês de voo</b><span class="peq">para cobrir os ${BD.num(R.areaKm2.valor, 1)} km² da cidade ${real(R.areaKm2.fonte)}</span></div>
+          </div>
+          <p class="peq mut" style="margin:10px 0 0">Ano de trabalho considerado: cerca de 222 dias úteis.</p>
+        </div>
+        <div class="cartao">${topoCartao('Custo do atraso', 'alerta', calc)}
+          <p>O IPTU é lançado uma vez por ano. Se a atualização do cadastro perde a janela do lançamento, a cidade perde um ano inteiro de receita:</p>
+          <div class="grande-v num">R$ 7,3 mi a R$ 16,8 mi</div>
+          <p class="peq mut" style="margin:6px 0 0">Alavanca "IPTU com base atualizada por drone", cenários conservador e meta. <a href="#/retorno">Ver Investimento e retorno</a></p>
         </div>
       </div>`;
   };
@@ -777,7 +1256,12 @@
     .concat(S.contratos.map(c => ({ t: c.numero + ' · ' + c.fornecedor, tipo: 'Contrato', rota: 'contratos', icone: 'documento', q: c.numero })))
     .concat(S.licitacoes.map(l => ({ t: l.numero + ' · ' + l.objeto, tipo: 'Licitação', rota: 'licitacoes', icone: 'martelo', q: l.numero })))
     .concat(S.processos.map(p => ({ t: p.numero + ' · ' + p.assunto, tipo: 'Processo', rota: 'contratos/processos', icone: 'balanca', q: p.numero })))
-    .concat(S.imoveis.map(i => ({ t: 'Imóvel ' + i.inscricao + ' · ' + i.bairro, tipo: 'Imóvel', rota: 'receita', icone: 'predio', q: i.inscricao })));
+    .concat(S.imoveis.map(i => ({ t: 'Imóvel ' + i.inscricao + ' · ' + i.bairro, tipo: 'Imóvel', rota: 'receita', icone: 'predio', q: i.inscricao })))
+    .concat(S.retorno.alavancas.map(a => ({ t: a.nome, tipo: 'Retorno', rota: 'retorno', icone: 'retorno' })))
+    .concat(S.drones.bases.map(b => ({ t: b.nome + ' · drones 24h', tipo: 'Base de drone', rota: 'drones', icone: 'drone' })))
+    .concat(S.mapeamento.imoveis.map(i => ({ t: 'Imóvel ' + i.inscricao + ' · ' + i.tipo, tipo: 'Divergência', rota: 'drones/tributos', icone: 'drone', q: i.inscricao })))
+    .concat(DADOS.bairros.map(b => ({ t: 'Demandas e visita: ' + b.nome, tipo: 'Bairro', rota: 'demandas', icone: 'pino', q: b.nome })))
+    .concat([['Ciclo de decisão de um projeto', 'relogio'], ['Calculadora do tempo de resposta', 'agilidade'], ['Vistoria de imóveis por drone', 'drone'], ['Custo do atraso no IPTU', 'alerta']].map(x => ({ t: x[0], tipo: 'Agilidade', rota: 'agilidade', icone: x[1] })));
   const busca = $('#busca-global'), res = $('#resultados');
   let achados = [], sel = -1;
   function mostrar() {

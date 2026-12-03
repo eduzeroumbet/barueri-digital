@@ -3,7 +3,28 @@
 Protótipo navegável de uma plataforma única de gestão inteligente para a Prefeitura de Barueri (SP), com dois lados:
 
 - **App do morador** (`morador.html`): mobile-first. No desktop aparece dentro de uma moldura de celular.
-- **Centro de comando do gestor** (`gestor.html`): painel desktop com 10 módulos.
+- **Centro de comando do gestor** (`gestor.html`): painel desktop com 14 módulos.
+
+## Módulos do centro de comando
+
+| Rota | Módulo | O que mostra |
+| --- | --- | --- |
+| `#/visao` | Visão geral | KPIs, mapa, ocorrências ao vivo e atalhos para drones, demandas e retorno |
+| `#/retorno` | Investimento e retorno | Cenários conservador e meta, retorno acumulado em 5 anos, alavancas por ano |
+| `#/drones` | Drones 24h | 7 bases automáticas, voos animados e feed de missões; aba `#/drones/tributos` com mapeamento aéreo para o IPTU |
+| `#/demandas` | Mapa de demandas | Dados reais da Ouvidoria 2025, mapa por bairro com todos os canais, ranking, temas em alta e pauta da visita ao bairro (exporta para PDF pela impressão) |
+| `#/agilidade` | Agilidade nas decisões | Calculadora do tempo de resposta, ciclo de decisão de um projeto, vistoria por drone e custo do atraso |
+| `#/receita` | Receita e Tributos | Execução 2025, cobrança inteligente do IPTU, dívida ativa e malha fina do ISS |
+| `#/transito` | Trânsito inteligente | Câmeras LPR, semáforos adaptativos e alertas de placa |
+| `#/escolas` | Escolas conectadas | Link de internet das 107 escolas |
+| `#/saude` | Saúde em tempo real | Filas, equipes e insumos das 22 UBS |
+| `#/licitacoes` | Licitações | Funil da Lei 14.133 com análise de risco |
+| `#/contratos` | Contratos e Jurídico | Vigências, aditivos, garantias e prazos processuais |
+| `#/mapa` | Mapa de serviços | Equipamentos públicos e pedidos abertos em camadas |
+| `#/indicadores` | Indicadores | Connected Smart Cities e ODS |
+| `#/atendimento` | Atendimento ao cidadão | Pedidos, SLA, satisfação e ranking de secretarias |
+
+Os números de investimento e retorno, do ciclo de decisão e da calculadora de agilidade levam o selo **cálculo a confirmar**: são estimativas da proposta.
 
 > **É um protótipo demonstrativo.** Não é um canal oficial da Prefeitura de Barueri e não usa brasão nem logo oficial. Os números marcados com o selo **simulado** são ilustrativos. Os marcados com **fonte oficial** trazem a fonte no tooltip.
 
@@ -21,9 +42,9 @@ Bibliotecas carregadas por CDN: Leaflet 1.9 (mapas com tiles OpenStreetMap), Cha
 ## Estrutura
 
 ```
-index.html          capa: proposta, 4 números oficiais, acesso morador/gestor e os 10 módulos
-morador.html        app do morador (abas Início, Tributos, Pedidos, Saúde, Mais)
-gestor.html         centro de comando (10 módulos)
+index.html          capa: proposta, 4 números oficiais, acesso morador/gestor, os 14 módulos e o destaque "Investimento, não despesa"
+morador.html        app do morador (abas Início, Tributos, Pedidos com "No seu bairro", Saúde, Mais)
+gestor.html         centro de comando (14 módulos)
 assets/
   dados.js          objeto global DADOS: dados reais (com fonte) e simulados (semente fixa)
   comum.js          ícones SVG, formatação pt-BR, selos, tabela com busca/ordenação, mapas, feed ao vivo
@@ -41,8 +62,9 @@ A navegação usa hash routing: `morador.html#/tributos`, `morador.html#/mais/tr
 
 `assets/dados.js` separa:
 
-- `DADOS.reais`: população (IBGE), LOA 2026 (Lei Municipal 3.191/2025), execução de receitas 2025 (RREO 6º bimestre, reproduzido no RAG Saúde 2025), dívida ativa 2024 (Radar Municipal Evoluta, a confirmar no balanço), escolas, estudantes, UBS, profissionais de saúde, fibra, Wi-Fi, câmeras e ranking Connected Smart Cities. Cada item tem o campo `fonte`.
+- `DADOS.reais`: população (IBGE), LOA 2026 (Lei Municipal 3.191/2025), execução de receitas 2025 (RREO 6º bimestre, reproduzido no RAG Saúde 2025), dívida ativa 2024 (Radar Municipal Evoluta, a confirmar no balanço), escolas, estudantes, UBS, profissionais de saúde, fibra, Wi-Fi, câmeras e ranking Connected Smart Cities, área do município (65,7 km², Dados Gerais da prefeitura), IPTU 2026 (97.647 imóveis e lançamento de R$ 73.069.050, notícia da prefeitura de 23/01/2026), Ouvidoria 2025 (11.179 manifestações, temas e prazos, Relatório Anual da Ouvidoria Geral) e a referência de Chula Vista (EUA). Cada item tem o campo `fonte`.
 - `DADOS.simulado`: escolas, UBS, câmeras LPR, semáforos, licitações, contratos, processos, 300 imóveis da cobrança inteligente, malha fina do ISS, indicadores e perfil fictício do morador. Gerados por um pseudoaleatório com semente fixa, então são sempre iguais.
+- Dados dos módulos novos (`retorno`, `drones`, `mapeamento`, `demandas`, `entregas`): usam um **segundo** gerador mulberry32 com outra semente, para não mexer na sequência dos dados acima. O teste confere uma impressão digital dos dados antigos.
 
 Os feeds ao vivo (demandas do cidadão, da saúde e alertas de placa) são gerados no navegador a cada poucos segundos.
 
@@ -52,7 +74,7 @@ Os feeds ao vivo (demandas do cidadão, da saúde e alertas de placa) são gerad
 npm test
 ```
 
-Confere que os arquivos principais existem, carrega `dados.js` num contexto `vm` e valida as contagens (107 escolas, 22 UBS, 300 imóveis, 30 licitações, 40 contratos), verifica que nenhum HTML/JS contém travessão e que todos os links `href`/`src` locais apontam para arquivos existentes.
+Confere que os arquivos principais existem, carrega `dados.js` num contexto `vm` e valida as contagens (107 escolas, 22 UBS, 300 imóveis, 30 licitações, 40 contratos), confere que os dados simulados antigos não mudaram, que as 7 bases de drone e os ~60 imóveis com divergência estão dentro do mapa, que as demandas usam bairros válidos, os números reais novos (97.647, 11.179, 65,7 km²) e os 14 módulos no gestor e na capa, verifica que nenhum HTML/JS contém travessão e que todos os links `href`/`src` locais apontam para arquivos existentes.
 
 ## Publicação no GitHub Pages
 

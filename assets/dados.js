@@ -54,7 +54,32 @@
       fonte: 'LOA 2026, Lei Municipal 3.191/2025 (dotações por unidade)',
       servicosMunicipais: 348372000,
       ensinoProfissional: 144883000
-    }
+    },
+    areaKm2: { valor: 65.7, fonte: 'Prefeitura de Barueri, Dados Gerais' },
+    iptu2026: { imoveis: 97647, lancamento: 73069050, fonte: 'Prefeitura de Barueri, notícia de 23/01/2026' },
+    ouvidoria2025: {
+      fonte: 'Relatório Anual 2025 da Ouvidoria Geral do Município de Barueri',
+      geral: 11179,
+      saude: 8766,
+      guarda: 4733,
+      total: 24678,
+      pctReclamacoes: 83,
+      pctAcima15Dias: 55,
+      canais: 11,
+      temas: [
+        { tema: 'Agenda de consulta', total: 1426 },
+        { tema: 'Atendimento médico', total: 858 },
+        { tema: 'Demora no atendimento', total: 523 },
+        { tema: 'Agenda de exames', total: 516 },
+        { tema: 'Perturbação do sossego', total: 507 },
+        { tema: 'Fiscalização', total: 397 },
+        { tema: 'Manutenção', total: 317 },
+        { tema: 'Trânsito', total: 249 },
+        { tema: 'Limpeza urbana', total: 226 },
+        { tema: 'Iluminação pública', total: 144 }
+      ]
+    },
+    chulaVista: { chegadaSeg: 148, pctSemViatura: 25, fonte: 'Polícia de Chula Vista (EUA)' }
   };
 
   // ---------- bairros (centros aproximados, uso ilustrativo) ----------
@@ -452,6 +477,183 @@
     creche: { crianca: 'Helena Souza', posicaoFila: 12, unidade: 'EMEI Jardim Belval 02', previsao: 'fev/2027' }
   };
 
+  // =====================================================================
+  // Dados dos módulos de retorno, drones, demandas e agilidade.
+  // Usam um SEGUNDO gerador (outra semente) para não alterar a sequência
+  // de tudo o que foi gerado acima: contagens antigas seguem idênticas.
+  // =====================================================================
+  var rnd2 = mulberry32(20261203);
+  function entre2(a, b) { return a + rnd2() * (b - a); }
+  function inteiro2(a, b) { return Math.floor(entre2(a, b + 1)); }
+  function escolha2(lista) { return lista[Math.floor(rnd2() * lista.length)]; }
+  function ponderado2(lista) { var tot = lista.reduce(function (s, x) { return s + x.peso; }, 0), r = rnd2() * tot, s = 0; for (var k = 0; k < lista.length; k++) { s += lista[k].peso; if (r < s) return lista[k]; } return lista[lista.length - 1]; }
+  function pontoEm2(bairro, raio) {
+    var r = raio || 0.006;
+    return {
+      lat: arred(clamp(bairro.lat + entre2(-r, r), LIM.latMin, LIM.latMax), 5),
+      lng: arred(clamp(bairro.lng + entre2(-r, r), LIM.lngMin, LIM.lngMax), 5)
+    };
+  }
+  function inscricao2() { return pad(inteiro2(10, 99), 2) + '.' + pad(inteiro2(100, 999), 3) + '.' + pad(inteiro2(1, 999), 3) + '.' + pad(inteiro2(1, 9999), 4); }
+
+  // ---------- investimento e retorno (cálculo a confirmar, R$ milhões por ano) ----------
+  var retorno = {
+    cenarios: {
+      conservador: { nome: 'Conservador', investimento: [21.5, 15.0, 9.0, 9.0, 9.0], retorno: [12.0, 28.9, 48.1, 48.1, 48.1], equilibrio: 'mês 21' },
+      meta: { nome: 'Meta', investimento: [13.3, 9.2, 6.0, 6.0, 6.0], retorno: [25.6, 61.4, 102.4, 102.4, 102.4], equilibrio: 'dentro do 1º ano' }
+    },
+    alavancas: [
+      { nome: 'IPTU com base atualizada por drone', conservador: 7.3, meta: 16.8 },
+      { nome: 'Malha fina do ISS', conservador: 13.1, meta: 26.2 },
+      { nome: 'Dívida ativa com régua e Pix', conservador: 11.4, meta: 22.7 },
+      { nome: 'Compras e contratos', conservador: 16.3, meta: 32.6 },
+      { nome: 'ITBI com valor de referência', conservador: 0, meta: 4.1 }
+    ],
+    rampa: [25, 60, 100, 100, 100]
+  };
+
+  // ---------- drones 24h: 7 bases automáticas com raio de 2 km ----------
+  var basesDrone = [
+    { id: 'DR-01', nome: 'Base Centro', bairro: 'Centro', lat: -23.5110, lng: -46.8770, status: 'pronta' },
+    { id: 'DR-02', nome: 'Base Alphaville', bairro: 'Alphaville', lat: -23.4990, lng: -46.8500, status: 'em voo' },
+    { id: 'DR-03', nome: 'Base Aldeia', bairro: 'Aldeia de Barueri', lat: -23.4860, lng: -46.9060, status: 'pronta' },
+    { id: 'DR-04', nome: 'Base Jardim Belval', bairro: 'Jardim Belval', lat: -23.5240, lng: -46.8650, status: 'recarregando' },
+    { id: 'DR-05', nome: 'Base Engenho Novo', bairro: 'Vila Engenho Novo', lat: -23.5180, lng: -46.9150, status: 'pronta' },
+    { id: 'DR-06', nome: 'Base Jardim Silveira e Tupanci', bairro: 'Jardim Silveira', lat: -23.5320, lng: -46.8930, status: 'em voo' },
+    { id: 'DR-07', nome: 'Base Parque Viana', bairro: 'Parque Viana', lat: -23.5330, lng: -46.8560, status: 'pronta' }
+  ];
+  basesDrone.forEach(function (b) { b.raioKm = 2; b.voosHoje = inteiro2(4, 9); b.bateria = inteiro2(62, 100); });
+  var ORIGENS_DRONE = ['Câmera Smart Barueri com IA', 'Chamada da GCM', 'Defesa Civil', 'Alagamento', 'Incêndio', 'Acidente de trânsito', 'Descarte irregular de entulho', 'Evento'];
+  var missoesDrone = [];
+  for (i = 0; i < 8; i++) {
+    var bm = escolha2(BAIRROS);
+    var perto = basesDrone.slice().sort(function (a, b) { return (Math.abs(a.lat - bm.lat) + Math.abs(a.lng - bm.lng)) - (Math.abs(b.lat - bm.lat) + Math.abs(b.lng - bm.lng)); })[0];
+    missoesDrone.push({
+      origem: escolha2(ORIGENS_DRONE),
+      base: perto.nome,
+      bairro: bm.nome,
+      chegadaSeg: inteiro2(90, 210),
+      status: rnd2() < 0.32 ? 'resolvida sem viatura' : 'equipe acionada',
+      hora: pad(7 + Math.floor(i * 1.3), 2) + ':' + pad(inteiro2(0, 59), 2)
+    });
+  }
+  missoesDrone.reverse();
+  var drones = {
+    bases: basesDrone,
+    missoes: missoesDrone,
+    missoesHoje: inteiro2(38, 52),
+    horasVooMes: inteiro2(380, 460),
+    tempoMedioSeg: inteiro2(126, 142),
+    pctSemViatura: inteiro2(27, 33)
+  };
+
+  // ---------- mapeamento aéreo para tributos (60 imóveis com divergência) ----------
+  var TIPOS_DIV = ['Ampliação não declarada', 'Nova edificação', 'Piscina', 'Mudança de uso para comércio', 'Cobertura ou edícula'];
+  var STATUS_DIV = [{ nome: 'em análise', peso: 55 }, { nome: 'notificado', peso: 30 }, { nome: 'regularizado', peso: 15 }];
+  var imoveisDivergentes = [];
+  for (i = 0; i < 60; i++) {
+    var bd = escolha2(BAIRROS);
+    var altoD = bd.nome === 'Alphaville';
+    var tipoD = TIPOS_DIV[i % TIPOS_DIV.length];
+    var taxa = altoD ? entre2(14, 22) : entre2(5, 10);
+    var cad, med, atual, revisado;
+    if (tipoD === 'Nova edificação') { cad = inteiro2(18, 45); med = inteiro2(140, altoD ? 520 : 320); }
+    else if (tipoD === 'Ampliação não declarada') { cad = inteiro2(60, altoD ? 420 : 220); med = Math.round(cad * entre2(1.2, 1.8)); }
+    else if (tipoD === 'Mudança de uso para comércio') { cad = inteiro2(70, 260); med = Math.round(cad * entre2(1.0, 1.12)); }
+    else { cad = inteiro2(70, altoD ? 450 : 240); med = cad + inteiro2(18, 60); }
+    atual = Math.round(cad * taxa);
+    revisado = tipoD === 'Mudança de uso para comércio' ? Math.round(atual * entre2(1.6, 2.0)) : Math.round(med * taxa);
+    var pd = pontoEm2(bd, 0.007);
+    imoveisDivergentes.push({
+      inscricao: inscricao2(),
+      bairro: bd.nome,
+      lat: pd.lat, lng: pd.lng,
+      tipo: tipoD,
+      areaCadastrada: cad,
+      areaMedida: med,
+      difPct: arred((med / cad - 1) * 100, 1),
+      iptuAtual: atual,
+      iptuRevisado: revisado,
+      status: ponderado2(STATUS_DIV).nome
+    });
+  }
+  var sobrevoadosPct = 71;
+  var imoveisSobrevoados = Math.round(reais.iptu2026.imoveis * sobrevoadosPct / 100);
+  var mapeamento = {
+    sobrevoadosPct: sobrevoadosPct,
+    imoveisSobrevoados: imoveisSobrevoados,
+    divergencias: Math.round(imoveisSobrevoados * entre2(0.058, 0.064)),
+    iptuAdicionalAno: { conservador: 7300000, meta: 16800000 },
+    imoveis: imoveisDivergentes
+  };
+
+  // ---------- mapa de demandas: todos os canais unificados (30 dias) ----------
+  var TEMAS_D = [
+    { tema: 'Agenda de consulta', icone: 'calendario', peso: 14 },
+    { tema: 'Atendimento médico', icone: 'coracao', peso: 8 },
+    { tema: 'Demora no atendimento', icone: 'relogio', peso: 6 },
+    { tema: 'Perturbação do sossego', icone: 'megafone', peso: 6 },
+    { tema: 'Buraco na via', icone: 'obra', peso: 9 },
+    { tema: 'Iluminação pública', icone: 'lampada', peso: 6 },
+    { tema: 'Limpeza urbana', icone: 'lixo', peso: 6 },
+    { tema: 'Poda de árvore', icone: 'arvore', peso: 5 },
+    { tema: 'Trânsito', icone: 'carro', peso: 5 },
+    { tema: 'Fiscalização', icone: 'busca', peso: 5 },
+    { tema: 'Descarte irregular de entulho', icone: 'lixo', peso: 4 },
+    { tema: 'Alagamento', icone: 'gota', peso: 2 }
+  ];
+  // temas que sobem na última semana (chuvas de dezembro)
+  var ALTA_SEMANA = { 'Alagamento': 3, 'Poda de árvore': 1.8, 'Buraco na via': 1.4, 'Agenda de consulta': 0.8 };
+  var CANAIS_D = [
+    { canal: 'App do morador', peso: 30 }, { canal: '156', peso: 16 }, { canal: 'Ouvidoria', peso: 10 }, { canal: 'WhatsApp', peso: 18 },
+    { canal: 'GCM', peso: 6 }, { canal: 'Saúde', peso: 10 }, { canal: 'Drones', peso: 4 }, { canal: 'Redes sociais', peso: 6 }
+  ];
+  var pesoBairro = BAIRROS.map(function (b) { return { bairro: b, peso: entre2(0.6, 1.8) }; });
+  var demandas = [];
+  for (i = 0; i < 960; i++) {
+    var dias = inteiro2(0, 29);
+    var td = ponderado2(TEMAS_D.map(function (t) { return { t: t, peso: t.peso * (dias < 7 && ALTA_SEMANA[t.tema] ? ALTA_SEMANA[t.tema] : 1) }; })).t;
+    var bdm = ponderado2(pesoBairro).bairro;
+    var resolvida = rnd2() < Math.min(0.92, 0.12 + dias * 0.06);
+    var pdm = pontoEm2(bdm, 0.006);
+    demandas.push({
+      protocolo: 'BD-2026-' + pad(120000 + i * 7 + inteiro2(0, 6), 6),
+      tema: td.tema,
+      icone: td.icone,
+      canal: ponderado2(CANAIS_D).canal,
+      bairro: bdm.nome,
+      lat: pdm.lat, lng: pdm.lng,
+      diasAtras: dias,
+      status: resolvida ? 'resolvida' : 'aberta',
+      prazoDias: resolvida ? inteiro2(1, Math.max(1, Math.min(dias, 12))) : null,
+      satisfacao: resolvida ? arred(entre2(3.1, 5), 1) : null
+    });
+  }
+
+  // ---------- "Você pediu, a prefeitura fez": entregas dos últimos 90 dias por bairro ----------
+  var RUAS = ['Rua das Acácias', 'Rua dos Ipês', 'Rua Bahia', 'Rua Minas Gerais', 'Rua Anhanguera', 'Rua Duque de Caxias', 'Av. Brasil', 'Rua São Paulo', 'Rua das Orquídeas', 'Rua dos Jasmins'];
+  var MODELOS_ENTREGA = [
+    { tema: 'Buraco na via', texto: function (r) { return 'Recapeamento da ' + r; } },
+    { tema: 'Iluminação pública', texto: function (r) { return 'Troca de ' + inteiro2(8, 32) + ' luminárias por LED na ' + r; } },
+    { tema: 'Poda de árvore', texto: function (r, b) { return 'Poda de ' + inteiro2(6, 24) + ' árvores na Praça ' + b; } },
+    { tema: 'Limpeza urbana', texto: function (r, b) { return 'Mutirão de limpeza no bairro ' + b; } },
+    { tema: 'Trânsito', texto: function (r) { return 'Nova faixa elevada de pedestres na ' + r; } },
+    { tema: 'Alagamento', texto: function (r) { return 'Limpeza de ' + inteiro2(10, 40) + ' bocas de lobo na ' + r; } },
+    { tema: 'Perturbação do sossego', texto: function (r, b) { return 'Ronda noturna da GCM na Praça ' + b; } },
+    { tema: 'Agenda de consulta', texto: function (r, b) { return 'Mutirão de consultas na UBS ' + b; } }
+  ];
+  var entregas = [];
+  BAIRROS.forEach(function (b) {
+    var n = inteiro2(3, 5), usados = [];
+    while (usados.length < n) {
+      var me = escolha2(MODELOS_ENTREGA);
+      if (usados.indexOf(me) >= 0) continue;
+      usados.push(me);
+      entregas.push({ bairro: b.nome, tema: me.tema, titulo: me.texto(escolha2(RUAS), b.nome), data: dataMais(-inteiro2(3, 88)), pedidos: inteiro2(4, 46) });
+    }
+  });
+  entregas.sort(function (a, b) { return b.data.localeCompare(a.data); });
+
   // ---------- modelos para o feed em tempo real (usados no front) ----------
   var modelosFeed = {
     cidadao: ['Buraco na via', 'Iluminação pública', 'Poda de árvore', 'Entulho e descarte', 'Falta de medicamento', 'Solicitação de vaga em creche'],
@@ -467,7 +669,10 @@
       { tipo: 'Placa clonada (suspeita)', grave: true },
       { tipo: 'Licenciamento vencido', grave: false }
     ],
-    vias: VIAS
+    vias: VIAS,
+    drones: ORIGENS_DRONE,
+    temasDemanda: TEMAS_D,
+    canaisDemanda: CANAIS_D.map(function (c) { return c.canal; })
   };
 
   var DADOS = {
@@ -495,7 +700,12 @@
       atendimento: atendimento,
       pedidosAbertos: pedidosAbertos,
       morador: morador,
-      transito: { velocidadeMedia: 31, acidentesMes: 18, tempoRespostaMin: 9, alertasAtivos: 7 }
+      transito: { velocidadeMedia: 31, acidentesMes: 18, tempoRespostaMin: 9, alertasAtivos: 7 },
+      retorno: retorno,
+      drones: drones,
+      mapeamento: mapeamento,
+      demandas: demandas,
+      entregas: entregas
     },
     modelosFeed: modelosFeed
   };

@@ -153,3 +153,6 @@ a.lista-item { color: inherit; } a.lista-item:hover { text-decoration: none; bac
 .boletim .linha b { width: 30px; text-align: right; }
 .zona-azul-timer { font-size: 34px; font-weight: 800; text-align: center; color: var(--azul); font-variant-numeric: tabular-nums; }
 .rodape-app { padding-bottom: 8px; }
+.no-bairro .sub-bairro { display: block; font-size: 13px; }
+.no-bairro .lista-item .txt b { white-space: normal; }
+.lista-item .ic.bola.feito { background: var(--verde-claro); color: #047857; }

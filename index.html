@@ -92,7 +92,17 @@
     .faixa .ic { width: 36px; height: 36px; padding: 8px; border-radius: 10px; background: var(--marinho); color: #fff; }
     .faixa b { font-size: 18px; display: block; }
     .faixa span.t { font-size: 12.5px; color: var(--texto-2); }
+    .investe { padding-top: 46px; }
+    .investe-in { background: linear-gradient(120deg, #ECFDF5, #EFF6FF); border: 1px solid #C7D2FE; border-radius: 20px; padding: 32px; }
+    .investe-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .investe-cab .sub { margin-bottom: 20px; }
+    .destaque-num { display: flex; flex-direction: column; gap: 6px; }
+    .destaque-num .ic { width: 42px; height: 42px; padding: 9px; border-radius: 12px; background: var(--marinho); color: #fff; }
+    .destaque-num b { font-size: 26px; font-weight: 800; letter-spacing: -.02em; color: var(--marinho); }
+    .destaque-num .t { font-size: 14px; color: var(--texto-2); }
+    .investe .btn { margin-top: 20px; }
     @media (max-width: 1100px) { .g5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .investe-in { padding: 22px 18px; } .destaque-num b { font-size: 22px; } }
     @media (max-width: 900px) {
       .heroi-in { grid-template-columns: 1fr; } .vitrine { display: none; } .faixa { grid-template-columns: repeat(2, minmax(0,1fr)); }
       .topo { flex-wrap: wrap; gap: 12px; }
@@ -159,7 +169,7 @@
   </section>
 
   <section class="secao" id="modulos">
-    <h2>10 módulos, uma só plataforma</h2>
+    <h2>14 módulos, uma só plataforma</h2>
     <p class="sub">Cada módulo tem a visão do morador e a visão do gestor, com os mesmos dados na mesma base. Clique para abrir no centro de comando.</p>
     <div class="grade g5" id="grade-modulos"></div>
     <div class="integra">
@@ -168,6 +178,24 @@
       <p class="peq mut">No protótipo, são reais os números oficiais marcados com o selo fonte oficial e o mapa da cidade. Filas, pedidos, alertas, contratos e os demais dados marcados como simulado são ilustrativos.</p>
     </div>
     <div class="faixa" id="faixa"></div>
+  </section>
+
+  <section class="secao investe" aria-labelledby="investe-titulo">
+    <div class="investe-in">
+      <div class="investe-cab">
+        <div>
+          <h2 id="investe-titulo">Investimento, não despesa</h2>
+          <p class="sub">A plataforma se paga com receita que hoje fica na mesa e devolve tempo para a cidade.</p>
+        </div>
+        <span class="selo sim" title="Estimativa da proposta, a confirmar com os dados da prefeitura">cálculo a confirmar</span>
+      </div>
+      <div class="grade g3">
+        <div class="cartao destaque-num"><span data-i="retorno"></span><b>R$ 2,9 a R$ 9,7</b><span class="t">de volta para cada R$ 1 investido em 5 anos</span></div>
+        <div class="cartao destaque-num"><span data-i="drone"></span><b>Drones 24h</b><span class="t">7 bases, cobertura de toda a cidade</span></div>
+        <div class="cartao destaque-num"><span data-i="agilidade"></span><b>Até 9 vezes</b><span class="t">mais rápida a decisão de projeto</span></div>
+      </div>
+      <a class="btn" href="gestor.html#/retorno"><span data-i="seta"></span> Ver investimento e retorno</a>
+    </div>
   </section>
 
   <section class="chamada" aria-labelledby="chamada-titulo">
@@ -202,6 +230,10 @@
 
       var mods = [
         ['visao', 'grafico', 'Visão geral', 'KPIs da cidade, mapa e ocorrências ao vivo.', 'Gestor'],
+        ['retorno', 'retorno', 'Investimento e retorno', 'Não é despesa: quanto a plataforma devolve ao caixa.', 'Gestor'],
+        ['drones', 'drone', 'Drones 24h', '7 bases automáticas e mapeamento aéreo para o IPTU.', 'Gestor'],
+        ['demandas', 'pino', 'Mapa de demandas', 'Todos os canais num só mapa, com a pauta de cada bairro.', 'Morador e gestor'],
+        ['agilidade', 'agilidade', 'Agilidade nas decisões', 'Quanto tempo a cidade ganha com dados na hora.', 'Gestor'],
         ['receita', 'moeda', 'Receita e Tributos', 'IPTU com Pix, cobrança inteligente e malha fina do ISS.', 'Morador e gestor'],
         ['transito', 'semaforo', 'Trânsito inteligente', 'Câmeras LPR, semáforos adaptativos e alertas.', 'Morador e gestor'],
         ['escolas', 'escola', 'Escolas conectadas', 'Link de internet das 107 escolas em tempo real.', 'Morador e gestor'],
