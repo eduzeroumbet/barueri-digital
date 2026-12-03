@@ -73,6 +73,14 @@ const indexHtml = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
 ok(MODULOS.every(id => indexHtml.includes(`['${id}',`)), 'os 14 módulos aparecem na grade da capa');
 ok(indexHtml.includes('14 módulos, uma só plataforma'), 'capa anuncia 14 módulos');
 
+// 2c. Indexação: só a capa aparece em busca
+console.log('Indexação');
+const ROBOTS_META = /<meta name="robots" content="noindex, nofollow">/;
+['morador.html', 'gestor.html'].forEach(f => ok(ROBOTS_META.test(fs.readFileSync(path.join(RAIZ, f), 'utf8')), `${f} com meta robots noindex, nofollow`));
+ok(!/name="robots"/.test(indexHtml), 'index.html continua indexável');
+const robotsTxt = fs.existsSync(path.join(RAIZ, 'robots.txt')) ? fs.readFileSync(path.join(RAIZ, 'robots.txt'), 'utf8') : '';
+ok(/^Disallow: \/morador\.html$/m.test(robotsTxt) && /^Disallow: \/gestor\.html$/m.test(robotsTxt), 'robots.txt bloqueia morador.html e gestor.html');
+
 // 3. Nenhum travessão nos HTML/JS
 console.log('Texto sem travessão');
 function listar(dir) {

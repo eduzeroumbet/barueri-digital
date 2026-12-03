@@ -100,6 +100,10 @@
     .destaque-num .ic { width: 42px; height: 42px; padding: 9px; border-radius: 12px; background: var(--marinho); color: #fff; }
     .destaque-num b { font-size: 26px; font-weight: 800; letter-spacing: -.02em; color: var(--marinho); }
     .destaque-num .t { font-size: 14px; color: var(--texto-2); }
+    .destaque-num .t.forte { color: var(--marinho); }
+    .destaque-num .base { font-size: 12.5px; color: var(--texto-2); }
+    a.destaque-num { color: var(--texto); transition: transform .15s, box-shadow .15s; }
+    a.destaque-num:hover, a.destaque-num:focus-visible { text-decoration: none; transform: translateY(-3px); box-shadow: 0 12px 30px rgba(15,23,42,.1); }
     .investe .btn { margin-top: 20px; }
     @media (max-width: 1100px) { .g5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @media (max-width: 560px) { .investe-in { padding: 22px 18px; } .destaque-num b { font-size: 22px; } }
@@ -190,9 +194,12 @@
         <span class="selo sim" title="Estimativa da proposta, a confirmar com os dados da prefeitura">cálculo a confirmar</span>
       </div>
       <div class="grade g3">
-        <div class="cartao destaque-num"><span data-i="retorno"></span><b>R$ 2,9 a R$ 9,7</b><span class="t">de volta para cada R$ 1 investido em 5 anos</span></div>
+        <div class="cartao destaque-num" id="card-retorno"><span data-i="retorno"></span><b id="ret-mult">R$ 2,9 a R$ 9,7</b><span class="t">de volta para cada R$ 1 investido em 5 anos</span>
+          <span class="t forte" id="ret-curta">Retorno de R$ 185 a 394 mi sobre R$ 64 a 41 mi investidos</span>
+          <span class="base" id="ret-base">Investimento de R$ 63,5 mi (conservador) a R$ 40,5 mi (meta) em 5 anos; retorno de R$ 185,2 mi a R$ 394,2 mi. O conservador junta custo alto com ganho baixo; a meta, custo baixo com ganho alto.</span>
+          <span class="base">Fontes do retorno: <span id="ret-fontes">ISS, IPTU por drone, dívida ativa e compras</span>.</span></div>
         <div class="cartao destaque-num"><span data-i="drone"></span><b>Drones 24h</b><span class="t">7 bases, cobertura de toda a cidade</span></div>
-        <div class="cartao destaque-num"><span data-i="agilidade"></span><b>Até 9 vezes</b><span class="t">mais rápida a decisão de projeto</span></div>
+        <a class="cartao destaque-num link" href="gestor.html#/agilidade"><span data-i="agilidade"></span><b>Até 9 vezes</b><span class="t">mais rápida a decisão de projeto</span><span class="base">de 135 para 15 dias (estimativa)</span></a>
       </div>
       <a class="btn" href="gestor.html#/retorno"><span data-i="seta"></span> Ver investimento e retorno</a>
     </div>
@@ -247,6 +254,13 @@
       document.getElementById('grade-modulos').innerHTML = mods.map(function (m) {
         return '<a class="cartao modulo" href="gestor.html#/' + m[0] + '">' + BD.icone(m[1]) + '<h3>' + m[2] + '</h3><p>' + m[3] + '</p><span class="lados">' + m[4] + '</span></a>';
       }).join('');
+
+      // investimento e retorno: os mesmos números do módulo #/retorno (BD.resumoRetorno)
+      var RR = BD.resumoRetorno();
+      document.getElementById('ret-mult').textContent = RR.multiplo;
+      document.getElementById('ret-curta').textContent = RR.curta;
+      document.getElementById('ret-base').textContent = RR.base + ' ' + RR.cenarios;
+      document.getElementById('ret-fontes').textContent = RR.fontes;
 
       var f = [
         ['globo', R.fibraKm.texto, 'de fibra óptica municipal', R.fibraKm.fonte],

@@ -5,7 +5,11 @@
   "private": true,
   "scripts": {
     "test": "node test/verificar.js",
+    "test:navegador": "node test/navegador.js",
     "start": "python3 -m http.server 8080"
   },
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
 }

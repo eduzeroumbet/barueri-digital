@@ -1,0 +1,283 @@
+/* Verificação no navegador do protótipo Barueri Digital (Playwright + Chromium). Uso: npm run test:navegador
+ * Serve a pasta localmente e abre as rotas em 1440x900 e 390x844, direto pela URL e navegando pelo menu.
+ * Falha com erro de console, gráfico vazio, mapa Leaflet sem tiles ou com tamanho errado, rolagem horizontal
+ * e com as regras da auditoria (placas mascaradas, bases somando 7, números do retorno iguais na capa e no gestor). */
+'use strict';
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+let chromium, devices;
+try { ({ chromium, devices } = require('playwright')); } catch (e) {
+  console.error('Playwright não encontrado. Rode: npm install && npx playwright install chromium');
+  process.exit(2);
+}
+
+const RAIZ = path.resolve(__dirname, '..');
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json' };
+const ROTAS_GESTOR = ['visao', 'retorno', 'drones', 'demandas', 'agilidade'];
+const MODULOS = ['visao', 'retorno', 'drones', 'demandas', 'agilidade', 'receita', 'transito', 'escolas', 'saude', 'licitacoes', 'contratos', 'mapa', 'indicadores', 'atendimento'];
+const LARGURAS = [
+  { nome: '1440x900', ctx: { viewport: { width: 1440, height: 900 } } },
+  { nome: '390x844', ctx: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: devices['iPhone 13'].userAgent } }
+];
+// placa de formato válido completo (antigo ABC-1234 e Mercosul ABC1D23)
+const PLACA_VALIDA = /\b[A-Z]{3}-?\d[A-Z0-9]\d{2}\b/;
+
+function servir() {
+  const srv = http.createServer((req, res) => {
+    let p = decodeURIComponent(req.url.split('?')[0].split('#')[0]);
+    if (p.endsWith('/')) p += 'index.html';
+    const f = path.join(RAIZ, path.normalize(p));
+    if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end('não encontrado'); return; }
+    res.writeHead(200, { 'Content-Type': TIPOS[path.extname(f)] || 'application/octet-stream' });
+    fs.createReadStream(f).pipe(res);
+  });
+  return new Promise(ok => srv.listen(0, '127.0.0.1', () => ok(srv)));
+}
+
+// roda antes de qualquer script da página: registra cada mapa Leaflet criado e pula o login simulado do morador
+function antesDaPagina() {
+  window.__mapas = [];
+  let l;
+  Object.defineProperty(window, 'L', {
+    configurable: true,
+    get() { return l; },
+    set(v) { l = v; try { v.Map.addInitHook(function () { window.__mapas.push(this); }); } catch (e) { /* não é o Leaflet */ } }
+  });
+  try { sessionStorage.setItem('bd-morador', '1'); } catch (e) { /* about:blank */ }
+}
+
+// espera os mapas visíveis terem tiles cobrindo o centro e os cantos (até 20 s)
+async function esperarMapas(page) {
+  await page.waitForFunction(() => {
+    const mapas = (window.__mapas || []).filter(m => m._container && m._container.isConnected);
+    return mapas.every(m => {
+      const el = m.getContainer(), r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return false;
+      const tiles = Array.from(el.querySelectorAll('img.leaflet-tile-loaded')).map(t => t.getBoundingClientRect());
+      const pontos = [[r.left + r.width / 2, r.top + r.height / 2], [r.left + 4, r.top + 4], [r.right - 4, r.bottom - 4]];
+      return pontos.every(([x, y]) => tiles.some(t => x >= t.left && x <= t.right && y >= t.top && y <= t.bottom));
+    });
+  }, null, { timeout: 20000, polling: 300 }).catch(() => { /* a checagem abaixo detalha a falha */ });
+  await page.waitForTimeout(400);
+}
+
+// checagens comuns a toda tela
+async function checarTela(page, celular) {
+  return page.evaluate(({ celular, padrao }) => {
+    const falhas = [], PLACA = new RegExp(padrao);
+    const sw = document.documentElement.scrollWidth, iw = window.innerWidth;
+    if (sw > iw) falhas.push(`rolagem horizontal: scrollWidth ${sw} > innerWidth ${iw}`);
+    const canvas = Array.from(document.querySelectorAll('canvas')).filter(c => !c.closest('.leaflet-container'));
+    canvas.forEach(c => {
+      const r = c.getBoundingClientRect();
+      if (!(r.height > 0 && r.width > 0)) falhas.push(`gráfico vazio: #${c.id} (${Math.round(r.width)}x${Math.round(r.height)})`);
+      else if (window.Chart && !window.Chart.getChart(c)) falhas.push(`canvas sem gráfico: #${c.id}`);
+    });
+    const mapas = (window.__mapas || []).filter(m => m._container && m._container.isConnected);
+    if (document.querySelectorAll('.leaflet-container').length !== mapas.length) falhas.push('mapa Leaflet fora do registro do teste');
+    mapas.forEach(m => {
+      const el = m.getContainer(), id = '#' + (el.id || '?'), s = m.getSize();
+      if (!el.clientWidth || !el.clientHeight) falhas.push(`mapa ${id} com tamanho zero`);
+      else if (Math.abs(s.x - el.clientWidth) > 1 || Math.abs(s.y - el.clientHeight) > 1) falhas.push(`mapa ${id} com tamanho errado: Leaflet ${s.x}x${s.y}, container ${el.clientWidth}x${el.clientHeight}`);
+      const r = el.getBoundingClientRect();
+      const tiles = Array.from(el.querySelectorAll('img.leaflet-tile-loaded')).map(t => t.getBoundingClientRect());
+      if (!tiles.length) falhas.push(`mapa ${id} sem tiles carregados`);
+      else {
+        const pontos = [[r.left + r.width / 2, r.top + r.height / 2], [r.left + 4, r.top + 4], [r.right - 4, r.bottom - 4]];
+        if (!pontos.every(([x, y]) => tiles.some(t => x >= t.left && x <= t.right && y >= t.top && y <= t.bottom))) falhas.push(`mapa ${id}: tiles não cobrem o mapa inteiro`);
+      }
+      if (celular) {
+        if (m.dragging && m.dragging.enabled()) falhas.push(`mapa ${id}: arraste com um dedo ligado no celular`);
+        if (m.scrollWheelZoom && m.scrollWheelZoom.enabled()) falhas.push(`mapa ${id}: zoom por rolagem ligado no celular`);
+        if (!el.querySelector('.aviso-dedos')) falhas.push(`mapa ${id}: sem o aviso de dois dedos`);
+      }
+    });
+    const texto = document.body.innerText + ' ' + Array.from(document.querySelectorAll('input')).map(i => i.value + ' ' + i.placeholder).join(' ');
+    const placa = texto.match(PLACA);
+    if (placa) falhas.push(`placa com formato válido completo exibida: ${placa[0]}`);
+    // estados das bases de drone sempre somando 7
+    (texto.match(/\d+ em voo · \d+ prontas? · \d+ recarregando/g) || []).forEach(t => {
+      const s = t.match(/\d+/g).reduce((a, v) => a + +v, 0);
+      if (s !== 7) falhas.push(`bases de drone somam ${s}, não 7: "${t}"`);
+    });
+    return { falhas, info: `${canvas.length} gráficos, ${mapas.length} mapas` };
+  }, { celular, padrao: PLACA_VALIDA.source });
+}
+
+// checagens específicas por tela
+const ESPECIFICAS = {
+  async capa(page) {
+    const falhas = [];
+    const r = await page.evaluate(() => ({
+      cards: Array.from(document.querySelectorAll('#grade-modulos > a.modulo')).map(a => a.getAttribute('href')),
+      ctas: ['a.cta.morador', 'a.cta.gestor'].map(s => { const a = document.querySelector(s); return a && a.tagName === 'A' ? a.getAttribute('href') : null; }),
+      agil: (document.querySelector('a.destaque-num[href="gestor.html#/agilidade"]') || {}).textContent || '',
+      robots: (document.querySelector('meta[name=robots]') || {}).content || ''
+    }));
+    const esperados = MODULOS.map(id => 'gestor.html#/' + id);
+    if (JSON.stringify(r.cards) !== JSON.stringify(esperados)) falhas.push(`cards da capa: ${JSON.stringify(r.cards)}`);
+    if (r.ctas[0] !== 'morador.html' || r.ctas[1] !== 'gestor.html') falhas.push(`CTAs da capa: ${JSON.stringify(r.ctas)}`);
+    if (!/de 135 para 15 dias \(estimativa\)/.test(r.agil)) falhas.push('card "Até 9 vezes" sem a base ou sem link para #/agilidade');
+    if (/noindex/.test(r.robots)) falhas.push('capa marcada como noindex');
+    // teclado: Tab precisa passar pelos 2 CTAs e pelos 14 cards
+    await page.evaluate(() => { document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0); });
+    const focados = new Set();
+    for (let i = 0; i < 80; i++) {
+      await page.keyboard.press('Tab');
+      const h = await page.evaluate(() => { const a = document.activeElement; return a && a.tagName === 'A' ? a.getAttribute('href') : null; });
+      if (h) focados.add(h);
+    }
+    const faltam = ['morador.html', 'gestor.html'].concat(esperados).filter(h => !focados.has(h));
+    if (faltam.length) falhas.push(`não focáveis por teclado: ${faltam.join(', ')}`);
+    return falhas;
+  },
+  async gestor(page, celular, rota) {
+    const falhas = [];
+    const r = await page.evaluate(() => {
+      const cta = document.querySelector('.topo-g a.cta-topo'), b = cta && cta.getBoundingClientRect();
+      return {
+        cta: cta ? { href: cta.getAttribute('href'), rotulo: cta.getAttribute('aria-label'), visivel: b.width > 0 && b.height > 0 && b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth } : null,
+        ph: document.getElementById('busca-global').placeholder,
+        robots: (document.querySelector('meta[name=robots]') || {}).content || ''
+      };
+    });
+    if (!r.cta || !r.cta.visivel) falhas.push('botão "Agendar apresentação" não visível no topo');
+    else if (r.cta.href !== 'mailto:edu@xavante.tech?subject=Barueri%20Digital%3A%20apresenta%C3%A7%C3%A3o' || r.cta.rotulo !== 'Agendar apresentação') falhas.push(`CTA do topo com link ou rótulo errado: ${r.cta.href}`);
+    if (celular && r.ph !== 'Buscar na cidade') falhas.push(`placeholder da busca no celular: "${r.ph}"`);
+    if (r.robots !== 'noindex, nofollow') falhas.push('gestor.html sem meta robots noindex, nofollow');
+    if (rota === 'visao') {
+      const v = await page.evaluate(() => {
+        const todos = Array.from(document.querySelectorAll('#feed-geral > .feed-item')), itens = todos.filter(i => i.offsetParent !== null);
+        return {
+          tipos: itens.map(i => i.querySelector('strong').textContent.trim()),
+          // espalhamento medido em todo o feed (no celular só os 5 primeiros ficam visíveis)
+          horas: todos.map(i => (i.querySelector('.meta').textContent.match(/(\d{2}):(\d{2}):(\d{2})/) || []).slice(1).map(Number)),
+          drones: (document.querySelector('a.atalho-mod[href="#/drones"] b') || {}).textContent || '',
+          demandas: (document.querySelector('a.atalho-mod[href="#/demandas"] b') || {}).textContent || ''
+        };
+      });
+      const rep = v.tipos.filter((t, i) => v.tipos.indexOf(t) !== i);
+      if (!v.tipos.length) falhas.push('feed "Ocorrências ao vivo" vazio');
+      if (rep.length) falhas.push(`feed "Ocorrências ao vivo" repete tipos: ${rep.join(', ')}`);
+      const seg = v.horas.filter(h => h.length === 3).map(h => h[0] * 3600 + h[1] * 60 + h[2]);
+      if (seg.length > 2 && Math.max(...seg) - Math.min(...seg) < 20 * 60) falhas.push('horários do feed não estão espalhados (menos de 20 min entre o mais novo e o mais antigo)');
+      if (!/^\d+ em voo · \d+ prontas? · \d+ recarregando$/.test(v.drones)) falhas.push(`card de drones: "${v.drones}"`);
+      if (!/^\d+ novas hoje na cidade · .+ lidera com \d+$/.test(v.demandas)) falhas.push(`card de demandas: "${v.demandas}"`);
+    }
+    if (rota === 'drones' && await page.$('#mapa-drones')) {
+      const t = await page.evaluate(() => (document.getElementById('k-bases-st') || {}).textContent || '');
+      if (!/^\d+ em voo · \d+ prontas? · \d+ recarregando$/.test(t)) falhas.push(`KPI de bases sem a soma de estados: "${t}"`);
+    }
+    return falhas;
+  },
+  async morador(page) {
+    const robots = await page.evaluate(() => (document.querySelector('meta[name=robots]') || {}).content || '');
+    return robots === 'noindex, nofollow' ? [] : ['morador.html sem meta robots noindex, nofollow'];
+  }
+};
+
+// capa e #/retorno precisam mostrar exatamente os mesmos números
+async function compararRetorno(ctx, base) {
+  const p = await ctx.newPage();
+  await p.goto(base + '/index.html', { waitUntil: 'load' });
+  const capa = await p.evaluate(() => ({ mult: document.getElementById('ret-mult').textContent, curta: document.getElementById('ret-curta').textContent, base: document.getElementById('ret-base').textContent }));
+  await p.goto(base + '/gestor.html#/retorno', { waitUntil: 'load' });
+  await p.waitForSelector('#base-retorno');
+  const g = await p.evaluate(() => ({ heroi: document.querySelector('.heroi-retorno p').textContent, base: document.getElementById('base-retorno').textContent, ret: document.querySelector('#r-ret').closest('.kpi').querySelector('.det').textContent, inv: document.querySelector('#r-inv').closest('.kpi').querySelector('.det').textContent }));
+  await p.goto(base + '/gestor.html#/visao', { waitUntil: 'load' });
+  const visao = await p.evaluate(() => (document.querySelector('a.atalho-mod[href="#/retorno"] b') || {}).textContent || '');
+  await p.close();
+  const falhas = [];
+  const m1 = capa.mult.match(/R\$ ([\d,]+) a R\$ ([\d,]+)/), m2 = g.heroi.match(/R\$ ([\d,]+) e R\$ ([\d,]+)/);
+  if (!m1 || !m2 || m1[1] !== m2[1] || m1[2] !== m2[2]) falhas.push(`retorno por R$ 1: capa "${capa.mult}" x gestor "${g.heroi}"`);
+  if (capa.base !== g.base) falhas.push(`base do cálculo diferente: capa "${capa.base}" x gestor "${g.base}"`);
+  const num = s => (s.match(/[\d]+(?:,\d)?/g) || []);
+  num(g.ret).concat(num(g.inv)).forEach(n => { if (!capa.base.includes('R$ ' + n + ' mi')) falhas.push(`valor ${n} do #/retorno não está na capa`); });
+  const c = capa.curta.match(/R\$ (\d+) a (\d+) mi sobre R\$ (\d+) a (\d+) mi/), v = visao.match(/R\$ (\d+) mi a R\$ (\d+) mi/);
+  if (!c || !v || c[1] !== v[1] || c[2] !== v[2]) falhas.push(`retorno em 5 anos: capa "${capa.curta}" x visão geral "${visao}"`);
+  return { falhas, resumo: `capa "${capa.mult}" · "${capa.curta}"` };
+}
+
+async function main() {
+  const srv = await servir();
+  const base = 'http://127.0.0.1:' + srv.address().port;
+  const navegador = await chromium.launch();
+  const resultados = [];
+  let totalFalhas = 0;
+
+  for (const larg of LARGURAS) {
+    const celular = !!larg.ctx.isMobile;
+    const ctx = await navegador.newContext(Object.assign({ locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' }, larg.ctx));
+    await ctx.addInitScript(antesDaPagina);
+    const registrar = (nome, falhas, info) => { resultados.push({ largura: larg.nome, nome, falhas, info }); totalFalhas += falhas.length; console.log(`  ${falhas.length ? 'FALHA' : 'ok   '} ${larg.nome}  ${nome}${info ? '  (' + info + ')' : ''}`); falhas.forEach(f => console.log('          - ' + f)); };
+    const vigiar = page => { const erros = []; page.on('console', m => { if (m.type() === 'error') erros.push('console: ' + m.text()); }); page.on('pageerror', e => erros.push('erro de página: ' + e.message)); return erros; };
+    const tipoTela = url => url.includes('gestor.html') ? 'gestor' : url.includes('morador.html') ? 'morador' : 'capa';
+    async function verificar(page, erros, nome, rota) {
+      await esperarMapas(page);
+      const t = await checarTela(page, celular);
+      const tipo = tipoTela(page.url());
+      const esp = await ESPECIFICAS[tipo](page, celular, rota);
+      registrar(nome, erros.splice(0).concat(t.falhas, esp), t.info);
+    }
+
+    console.log(`\n== ${larg.nome}: rotas abertas direto pela URL`);
+    const diretas = ROTAS_GESTOR.map(r => ['gestor.html#/' + r, r]).concat([['gestor.html#/drones/tributos', 'drones'], ['index.html', null], ['morador.html', null], ['morador.html#/pedidos', null], ['morador.html#/mais/mapa', null], ['morador.html#/mais/educacao', null]]);
+    for (const [url, rota] of diretas) {
+      const page = await ctx.newPage();
+      const erros = vigiar(page);
+      await page.goto(base + '/' + url, { waitUntil: 'load' });
+      await verificar(page, erros, url, rota);
+      await page.close();
+    }
+
+    console.log(`\n== ${larg.nome}: navegação pelo menu`);
+    const page = await ctx.newPage();
+    const erros = vigiar(page);
+    await page.goto(base + '/index.html', { waitUntil: 'load' });
+    await verificar(page, erros, 'menu: index.html');
+    await page.click('a.cta.gestor');
+    await page.waitForURL(/gestor\.html/);
+    await verificar(page, erros, 'menu: capa > Entrar como gestor > #/visao', 'visao');
+    const abrirMenu = async () => { if (celular) { await page.click('#menu-btn'); await page.waitForTimeout(350); } };
+    for (const r of ROTAS_GESTOR.slice(1).concat(['visao'])) {
+      await abrirMenu();
+      await page.click(`.nav-item[data-m="${r}"]`);
+      await page.waitForFunction(id => location.hash === '#/' + id, r);
+      await verificar(page, erros, `menu: #/${r}`, r);
+      if (r === 'drones') {
+        await page.click('.abas-g button[data-aba="tributos"]');
+        await page.waitForSelector('#mapa-trib');
+        await verificar(page, erros, 'menu: #/drones > aba Mapeamento para tributos', 'drones');
+        await page.click('.abas-g button[data-aba="monitor"]');
+        await page.waitForSelector('#mapa-drones');
+        await verificar(page, erros, 'menu: #/drones > aba Monitoramento 24h', 'drones');
+      }
+    }
+    await abrirMenu();
+    await page.click('.lateral a[href="morador.html"]');
+    await page.waitForURL(/morador\.html/);
+    await verificar(page, erros, 'menu: gestor > App do morador');
+    for (const [seletor, nome] of [['.aba[data-aba="pedidos"]', 'Pedidos'], ['.aba[data-aba="mais"]', 'Mais'], ['a.lista-item[href="#/mais/mapa"]', 'Mais > Mapa de serviços'], ['a.voltar', 'voltar'], ['a.lista-item[href="#/mais/educacao"]', 'Mais > Educação'], ['.aba[data-aba="inicio"]', 'Início']]) {
+      await page.click(seletor);
+      await page.waitForTimeout(250);
+      await verificar(page, erros, `menu: morador > ${nome}`);
+    }
+    await page.click('a[href="index.html"]:visible');
+    await page.waitForURL(/index\.html/);
+    await verificar(page, erros, 'menu: morador > Capa');
+    await page.close();
+
+    const cmp = await compararRetorno(ctx, base);
+    registrar('capa x #/retorno x #/visao: mesmos números', cmp.falhas, cmp.resumo);
+    await ctx.close();
+  }
+
+  await navegador.close();
+  srv.close();
+  const ok = resultados.filter(r => !r.falhas.length).length;
+  console.log(`\n${ok} de ${resultados.length} verificações sem falha.` + (totalFalhas ? ` ${totalFalhas} falha(s).` : ''));
+  process.exit(totalFalhas ? 1 : 0);
+}
+
+main().catch(e => { console.error(e); process.exit(1); });

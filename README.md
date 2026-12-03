@@ -53,6 +53,8 @@ assets/
   gestor.js/.css    módulos do centro de comando
   favicon.svg
 test/verificar.js   verificações automáticas (npm test)
+test/navegador.js   verificação no navegador (npm run test:navegador)
+robots.txt          só a capa indexável
 .nojekyll           publicação direta no GitHub Pages
 ```
 
@@ -74,7 +76,16 @@ Os feeds ao vivo (demandas do cidadão, da saúde e alertas de placa) são gerad
 npm test
 ```
 
-Confere que os arquivos principais existem, carrega `dados.js` num contexto `vm` e valida as contagens (107 escolas, 22 UBS, 300 imóveis, 30 licitações, 40 contratos), confere que os dados simulados antigos não mudaram, que as 7 bases de drone e os ~60 imóveis com divergência estão dentro do mapa, que as demandas usam bairros válidos, os números reais novos (97.647, 11.179, 65,7 km²) e os 14 módulos no gestor e na capa, verifica que nenhum HTML/JS contém travessão e que todos os links `href`/`src` locais apontam para arquivos existentes.
+Confere que os arquivos principais existem, carrega `dados.js` num contexto `vm` e valida as contagens (107 escolas, 22 UBS, 300 imóveis, 30 licitações, 40 contratos), confere que os dados simulados antigos não mudaram, que as 7 bases de drone e os ~60 imóveis com divergência estão dentro do mapa, que as demandas usam bairros válidos, os números reais novos (97.647, 11.179, 65,7 km²) e os 14 módulos no gestor e na capa, verifica que nenhum HTML/JS contém travessão e que todos os links `href`/`src` locais apontam para arquivos existentes. Também confere o `noindex` de `morador.html` e `gestor.html` e o `robots.txt`. Não precisa de navegador.
+
+Verificação no navegador (Playwright com Chromium, precisa de internet para Leaflet, Chart.js e os tiles do mapa):
+
+```bash
+npm install && npx playwright install chromium   # uma vez
+npm run test:navegador
+```
+
+Serve a pasta localmente e abre `gestor.html#/visao`, `#/retorno`, `#/drones` (e a aba de tributos), `#/demandas`, `#/agilidade`, `index.html` e `morador.html` (com as telas de mapa) em 1440x900 e 390x844, direto pela URL e navegando pelo menu. Falha com erro de console, gráfico com altura 0, mapa Leaflet sem tiles ou com tamanho diferente do container, rolagem horizontal, placa com formato válido completo, bases de drone que não somam 7, capa e `#/retorno` com números diferentes, ou cards e CTAs da capa que não sejam links focáveis por teclado.
 
 ## Publicação no GitHub Pages
 
