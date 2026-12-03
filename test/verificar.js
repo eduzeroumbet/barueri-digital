@@ -114,7 +114,7 @@ console.log('Indexação');
 const ROBOTS_META = /<meta name="robots" content="noindex, nofollow">/;
 ['index.html', 'morador.html', 'gestor.html'].forEach(f => ok(ROBOTS_META.test(fs.readFileSync(path.join(RAIZ, f), 'utf8')), `${f} com meta robots noindex, nofollow`));
 const robotsTxt = fs.existsSync(path.join(RAIZ, 'robots.txt')) ? fs.readFileSync(path.join(RAIZ, 'robots.txt'), 'utf8') : '';
-ok(/^User-agent: \*$/m.test(robotsTxt) && /^Disallow: \/$/m.test(robotsTxt), 'robots.txt com "User-agent: *" e "Disallow: /"');
+ok(/^User-agent: \*$/m.test(robotsTxt) && /^Allow: \/$/m.test(robotsTxt), 'robots.txt libera a leitura para os buscadores verem o noindex');
 
 // 3. Nenhum travessão nos HTML/JS
 console.log('Texto sem travessão');
