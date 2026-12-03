@@ -70,6 +70,7 @@ input, select, textarea { color: inherit; }
   box-shadow: var(--sombra-forte); z-index: 1000; line-height: 1.4;
 }
 .selos { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.selo-novo { display: inline-flex; align-items: center; font-size: 10.5px; font-weight: 700; letter-spacing: .02em; border-radius: 999px; padding: 1px 7px; background: var(--verde); color: #fff; white-space: nowrap; line-height: 1.6; }
 
 /* Pílulas de status */
 .pilula { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }

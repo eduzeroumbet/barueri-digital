@@ -109,7 +109,7 @@ async function checarTela(page, celular) {
 
 // checagens específicas por tela
 const ESPECIFICAS = {
-  async capa(page) {
+  async capa(page, celular) {
     const falhas = [];
     const r = await page.evaluate(() => ({
       cards: Array.from(document.querySelectorAll('#grade-modulos > a.modulo')).map(a => a.getAttribute('href')),
@@ -117,7 +117,9 @@ const ESPECIFICAS = {
       agil: (document.querySelector('a.destaque-num[href="gestor.html#/agilidade"]') || {}).textContent || '',
       robots: (document.querySelector('meta[name=robots]') || {}).content || '',
       existentes: document.querySelectorAll('#tabela-existentes tr').length,
-      integrados: Array.from(document.querySelectorAll('#integrados a.modulo')).map(a => a.getAttribute('href')),
+      integrados: Array.from(document.querySelectorAll('#integrados a')).map(a => a.getAttribute('href')),
+      novos: Array.from(document.querySelectorAll('#grade-modulos > a.modulo')).filter(a => a.querySelector('.selo-novo')).map(a => a.getAttribute('href')),
+      agendar: Array.from(document.querySelectorAll('a')).filter(a => /Agendar apresentação/.test(a.textContent)).map(a => ({ href: a.getAttribute('href'), topo: !!a.closest('.topo nav') })),
       titulo: (document.querySelector('#modulos h2') || {}).textContent || ''
     }));
     const esperados = MODULOS.map(id => 'gestor.html#/' + id);
@@ -127,7 +129,25 @@ const ESPECIFICAS = {
     if (r.titulo !== '17 módulos, uma só plataforma') falhas.push(`título dos módulos: "${r.titulo}"`);
     if (r.ctas[0] !== 'morador.html' || r.ctas[1] !== 'gestor.html') falhas.push(`CTAs da capa: ${JSON.stringify(r.ctas)}`);
     if (!/de 135 para 15 dias \(estimativa\)/.test(r.agil)) falhas.push('card "Até 9 vezes" sem a base ou sem link para #/agilidade');
-    if (/noindex/.test(r.robots)) falhas.push('capa marcada como noindex');
+    if (r.robots !== 'noindex, nofollow') falhas.push('capa sem meta robots noindex, nofollow');
+    if (JSON.stringify(r.novos) !== JSON.stringify(INTEGRADOS)) falhas.push(`selo "Novo" nos cards: ${JSON.stringify(r.novos)}`);
+    const MAILTO = 'mailto:edu@xavante.tech?subject=Apresenta%C3%A7%C3%A3o%20Barueri%20Digital';
+    if (!r.agendar.some(a => a.topo && a.href === MAILTO) || r.agendar.filter(a => a.href === MAILTO).length < 2) falhas.push(`botões "Agendar apresentação": ${JSON.stringify(r.agendar)}`);
+    // celular: tabela de existentes com 5 linhas visíveis e o botão "Ver os 13" que expande e recolhe
+    const vis = () => page.$$eval('#tabela-existentes tr', l => l.filter(tr => tr.offsetParent !== null).length);
+    const botao = await page.$('#ver-todos');
+    const btnVisivel = botao && await botao.isVisible();
+    if (celular) {
+      const desc = await page.$$eval('#tabela-existentes .exist-nome span', l => l.filter(x => x.offsetParent !== null).length);
+      if (desc) falhas.push(`celular: ${desc} descrições visíveis na tabela de existentes`);
+      if ((await vis()) !== 5 || !btnVisivel || (await botao.textContent()) !== 'Ver os 13') falhas.push(`celular: tabela de existentes com ${await vis()} linhas visíveis ou sem o botão "Ver os 13"`);
+      else {
+        await botao.click();
+        if ((await vis()) !== 13 || (await botao.getAttribute('aria-expanded')) !== 'true') falhas.push('"Ver os 13" não expandiu a tabela');
+        await botao.click();
+        if ((await vis()) !== 5) falhas.push('"Ver menos" não recolheu a tabela');
+      }
+    } else if ((await vis()) !== 13 || btnVisivel) falhas.push('desktop: tabela de existentes deveria mostrar as 13 linhas sem botão');
     // teclado: Tab precisa passar pelos 2 CTAs, pelos 17 cards e pelos 3 cartões integrados
     await page.evaluate(() => { document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0); });
     const focados = new Set();
@@ -145,13 +165,16 @@ const ESPECIFICAS = {
     const r = await page.evaluate(() => {
       const cta = document.querySelector('.topo-g a.cta-topo'), b = cta && cta.getBoundingClientRect();
       return {
-        cta: cta ? { href: cta.getAttribute('href'), rotulo: cta.getAttribute('aria-label'), visivel: b.width > 0 && b.height > 0 && b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth } : null,
+        cta: cta ? { href: cta.getAttribute('href'), rotulo: cta.getAttribute('aria-label'), texto: cta.innerText.trim(), visivel: b.width > 0 && b.height > 0 && b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth } : null,
         ph: document.getElementById('busca-global').placeholder,
+        novos: Array.from(document.querySelectorAll('#nav .nav-item')).filter(a => a.querySelector('.selo-novo')).map(a => a.dataset.m),
         robots: (document.querySelector('meta[name=robots]') || {}).content || ''
       };
     });
     if (!r.cta || !r.cta.visivel) falhas.push('botão "Agendar apresentação" não visível no topo');
     else if (r.cta.href !== 'mailto:edu@xavante.tech?subject=Barueri%20Digital%3A%20apresenta%C3%A7%C3%A3o' || r.cta.rotulo !== 'Agendar apresentação') falhas.push(`CTA do topo com link ou rótulo errado: ${r.cta.href}`);
+    if (r.cta && r.cta.texto !== (celular ? 'Agendar' : 'Agendar apresentação')) falhas.push(`texto do botão de agendar: "${r.cta.texto}"`);
+    if (r.novos.join() !== 'juridico,editais,comunicacao') falhas.push(`selo "Novo" no menu: ${r.novos.join(', ')}`);
     if (celular && r.ph !== 'Buscar na cidade') falhas.push(`placeholder da busca no celular: "${r.ph}"`);
     if (r.robots !== 'noindex, nofollow') falhas.push('gestor.html sem meta robots noindex, nofollow');
     if (rota === 'visao') {
@@ -297,8 +320,8 @@ async function compararRetorno(ctx, base) {
   if (capa.base !== g.base) falhas.push(`base do cálculo diferente: capa "${capa.base}" x gestor "${g.base}"`);
   const num = s => (s.match(/[\d]+(?:,\d)?/g) || []);
   num(g.ret).concat(num(g.inv)).forEach(n => { if (!capa.base.includes('R$ ' + n + ' mi')) falhas.push(`valor ${n} do #/retorno não está na capa`); });
-  const c = capa.curta.match(/R\$ (\d+) a (\d+) mi sobre R\$ (\d+) a (\d+) mi/), v = visao.match(/R\$ (\d+) mi a R\$ (\d+) mi/);
-  if (!c || !v || c[1] !== v[1] || c[2] !== v[2]) falhas.push(`retorno em 5 anos: capa "${capa.curta}" x visão geral "${visao}"`);
+  const c = capa.curta.match(/^Investimento de R\$ (\d+) a (\d+) mi em 5 anos, retorno de R\$ (\d+) a (\d+) mi$/), v = visao.match(/R\$ (\d+) mi a R\$ (\d+) mi/);
+  if (!c || !v || c[3] !== v[1] || c[4] !== v[2]) falhas.push(`retorno em 5 anos: capa "${capa.curta}" x visão geral "${visao}"`);
   return { falhas, resumo: `capa "${capa.mult}" · "${capa.curta}"` };
 }
 

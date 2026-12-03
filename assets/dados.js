@@ -49,7 +49,8 @@
     profissionaisSaude: { valor: 3128, fonte: 'Relatório Anual de Gestão da Saúde 2025' },
     fibraKm: { valor: 610, fonte: FONTE_SIT, texto: 'mais de 610 km' },
     wifiPontos: { valor: 292, fonte: FONTE_SIT },
-    cameras: { valor: 821, fonte: FONTE_SIT },
+    // 821 no painel da SIT, cerca de 750 delas da GCM: usar sempre os dois números juntos (texto ou curto)
+    cameras: { valor: 821, gcm: 750, fonte: FONTE_SIT + '; Retrospectiva SIT 2025 (15/12/2025)', texto: '821 câmeras no painel da SIT, cerca de 750 delas da GCM (Retrospectiva SIT 2025)', curto: '821 câmeras (cerca de 750 da GCM)' },
     connectedSmartCities: { r2024: 9, r2025: 7, fonte: 'Ranking Connected Smart Cities (Urban Systems / Necta), edições 2024 e 2025' },
     dotacoes2026: {
       fonte: 'LOA 2026, Lei Municipal 3.191/2025 (dotações por unidade)',
@@ -85,7 +86,7 @@
     // o que a Prefeitura já oferece e o que o Barueri Digital acrescenta (servicos: atalhos no app do morador)
     existentes: [
       { id: 'app', nome: 'App Barueri', icone: 'celular', faz: 'Contribuições e pedidos de zeladoria; mais de 100 mil downloads', fonte: 'Google Play, app br.gov.sp.barueri.AppBarueri, consulta em 3/12/2026', acrescenta: 'Pedido com foto, mapa, prazo e aviso a cada etapa' },
-      { id: 'ouv', nome: 'OUV Barueri', icone: 'megafone', faz: 'Ouvidoria: 11.179 manifestações em 2025, 55% respondidas após 15 dias', fonte: 'Relatório Anual 2025 da Ouvidoria Geral do Município', acrescenta: 'Triagem automática e alerta de prazo',
+      { id: 'ouv', nome: 'OUV Barueri', icone: 'megafone', faz: 'Ouvidoria: 11.179 manifestações em 2025', fonte: 'Relatório Anual 2025 da Ouvidoria Geral do Município', acrescenta: 'Triagem automática para responder dentro do prazo',
         servicos: [{ nome: 'OUV Barueri', desc: 'Ouvidoria: elogios, sugestões e reclamações', url: 'https://portal.barueri.sp.gov.br/cidadao/ouvidoria/programas-projetos-ouvidoria' }] },
       { id: 'saude', nome: 'App Saúde Barueri / SissOnline e Command Center NIB', icone: 'coracao', faz: 'Agendamento, prontuário, biometria e e-Gov desde jun/2026; Command Center NIB desde set/2026', fonte: 'Prefeitura de Barueri, notícias de 19/06/2026 (App Saúde) e 04/09/2026 (Núcleo de Inteligência em Saúde)', acrescenta: 'Fila e espera por UBS no app e saúde no mapa da cidade',
         servicos: [{ nome: 'App Saúde Barueri', desc: 'Agendamento, prontuário e biometria (SissOnline)', url: 'https://play.google.com/store/apps/details?id=br.com.sissonline.siss_barueri' }] },
@@ -96,7 +97,7 @@
         servicos: [{ nome: 'Barueri sem Papel', desc: 'Protocolo e atendimento digital', url: 'https://solarbpm.barueri.sp.gov.br/atendimento' }] },
       { id: 'educacao', nome: 'App Pais e Alunos e intenção de matrícula on-line', icone: 'escola', faz: 'Vida escolar no celular, matrícula on-line e 30 mil Chromebooks na rede', fonte: 'Secretaria de Educação de Barueri (educbarueri.sp.gov.br)', acrescenta: 'Monitor de link das 107 escolas e ônibus escolar no mapa',
         servicos: [{ nome: 'App Pais e Alunos', desc: 'Boletim, frequência e intenção de matrícula', url: 'https://www.educbarueri.sp.gov.br/mapa/pais-e-responsaveis' }] },
-      { id: 'smart', nome: 'Smart Barueri', icone: 'camera', faz: 'Cerca de 750 câmeras da GCM em 2025; mais 1.016 em estudo até 2027', fonte: 'Retrospectiva SIT 2025 (15/12/2025); notícia de 23/07/2026', acrescenta: 'Bases de drone 24h acionadas pelo Smart Barueri' },
+      { id: 'smart', nome: 'Smart Barueri', icone: 'camera', faz: '821 câmeras no painel da SIT, cerca de 750 delas da GCM (Retrospectiva SIT 2025); mais 1.016 em estudo até 2027', fonte: FONTE_SIT + '; Retrospectiva SIT 2025 (15/12/2025); notícia de 23/07/2026', acrescenta: 'Bases de drone 24h acionadas pelo Smart Barueri' },
       { id: 'defesa', nome: 'Defesa Civil: SMS 40199 e WhatsApp por CEP', icone: 'chuva', faz: 'Alerta de risco por SMS (40199) e WhatsApp, cadastrado pelo CEP', fonte: 'Prefeitura de Barueri, notícia de 06/11/2026 (Operação El Niño)', acrescenta: 'Alerta por bairro no app, somado aos canais atuais' },
       { id: 'trabalho', nome: 'Benfácil recarga pelo WhatsApp e Emprega+ Barueri', icone: 'maleta', faz: 'Recarga do Benfácil pelo WhatsApp (mai/2026) e vagas no Emprega+ (jul/2026)', fonte: 'Prefeitura de Barueri, notícias de 05/05/2026 (Benfácil) e 31/07/2026 (Emprega+)', acrescenta: 'Vaga e curso por perfil no app',
         servicos: [{ nome: 'Emprega+ Barueri', desc: 'Vagas de emprego e cadastro de currículo', url: 'https://servicos.barueri.sp.gov.br/empregamaisbarueri/' }, { nome: 'Benfácil', desc: 'Recarga do cartão de transporte pelo WhatsApp', url: 'https://portal.barueri.sp.gov.br/Noticia/05-05-2026-barueri-amplia-servicos-digitais-e-permite-recarga-de-transporte-via-whatsapp' }] },

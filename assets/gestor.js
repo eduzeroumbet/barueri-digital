@@ -24,9 +24,9 @@
     { id: 'mapa', nome: 'Mapa de serviços', icone: 'mapa', desc: 'Equipamentos públicos e pedidos abertos em camadas' },
     { id: 'indicadores', nome: 'Indicadores', icone: 'alvo', desc: 'Connected Smart Cities e ODS com metas' },
     { id: 'atendimento', nome: 'Atendimento ao cidadão', icone: 'megafone', desc: 'Pedidos, SLA, satisfação e ranking de secretarias' },
-    { id: 'juridico', nome: 'Jurídico integrado', icone: 'livro', desc: 'Dívida ativa no formato do STF, prazos, TCE-SP e pareceres' },
-    { id: 'editais', nome: 'Editais e oportunidades', icone: 'radar', desc: 'Radar de captação de recursos, licitações e prazos legais' },
-    { id: 'comunicacao', nome: 'Central de avisos', icone: 'mensagem', desc: 'Avisos por bairro, tema e perfil, com modo eleitoral' }
+    { id: 'juridico', nome: 'Jurídico integrado', icone: 'livro', desc: 'Dívida ativa no formato do STF, prazos, TCE-SP e pareceres', novo: true },
+    { id: 'editais', nome: 'Editais e oportunidades', icone: 'radar', desc: 'Radar de captação de recursos, licitações e prazos legais', novo: true },
+    { id: 'comunicacao', nome: 'Central de avisos', icone: 'mensagem', desc: 'Avisos por bairro, tema e perfil, com modo eleitoral', novo: true }
   ];
 
   // ---------- estado ao vivo ----------
@@ -177,7 +177,7 @@
     return cab(m, `<span class="ao-vivo">ao vivo</span>`) + `
       <div class="kpis">
         ${kpi({ icone: 'moeda', rot: 'Arrecadação 2026 (jan a nov)', val: BD.compacto(arrec), det: 'Meta anual de receita tributária: ' + BD.compacto(R.receitaTributaria2026.valor), cor: 'verde' })}
-        ${kpi({ icone: 'predio', rot: 'IPTU realizado em 2025', val: BD.pct(iptu.pct), det: BD.compacto(iptu.realizado) + ' de ' + BD.compacto(iptu.previsto), cor: 'ambar', selo: real(R.execucao2025.fonte) })}
+        ${kpi({ icone: 'predio', rot: 'IPTU 2025', val: BD.compacto(iptu.realizado), det: 'Arrecadados; espaço para crescer com cadastro atualizado', cor: 'verde', selo: real(R.execucao2025.fonte) })}
         ${kpi({ icone: 'lista', rot: 'Pedidos abertos no 156', val: BD.num(vivo.pedidosAbertos), id: 'k-pedidos', det: 'Só a zeladoria 156, acumulado em aberto; atualiza a cada pedido' })}
         ${kpi({ icone: 'relogio', rot: 'Tempo médio de espera nas UBS', val: BD.num(media(S.ubs, u => u.espera), 0) + ' min', id: 'k-espera', det: 'Média das 22 unidades agora' })}
         ${kpi({ icone: 'wifi', rot: 'Escolas online', val: online + ' de ' + R.escolas.valor, det: BD.pct(online / R.escolas.valor * 100) + ' com link estável', cor: 'verde' })}
@@ -199,8 +199,8 @@
       </div>
       <div class="grade g21" style="margin-top:16px">
         <div class="cartao">${topoCartao('Arrecadação mensal 2026', 'barras', sim())}<div class="graf"><canvas id="g-arrec" role="img" aria-label="Gráfico de barras da arrecadação mensal de 2026"></canvas></div></div>
-        <div class="cartao">${topoCartao('Cidade em números', 'predio', real('IBGE, LOA 2026, Prefeitura de Barueri e Secretaria de Inovação e Tecnologia'))}
-          ${[['População estimada 2024', BD.num(R.populacao2024.valor)], ['Censo 2022', BD.num(R.censo2022.valor)], ['Orçamento 2026', BD.compacto(R.orcamento2026.valor)], ['Estudantes na rede', BD.num(R.estudantes.valor)], ['Profissionais de saúde', BD.num(R.profissionaisSaude.valor)], ['Fibra óptica municipal', R.fibraKm.texto], ['Câmeras de monitoramento', BD.num(R.cameras.valor)]].map(x => `<div class="linha entre" style="padding:7px 0;border-bottom:1px solid #F1F5F9;font-size:13.5px"><span class="mut">${x[0]}</span><b class="num">${x[1]}</b></div>`).join('')}
+        <div class="cartao">${topoCartao('Cidade em números', 'predio', real('IBGE, LOA 2026, Prefeitura de Barueri, Secretaria de Inovação e Tecnologia e Retrospectiva SIT 2025'))}
+          ${[['População estimada 2024', BD.num(R.populacao2024.valor)], ['Censo 2022', BD.num(R.censo2022.valor)], ['Orçamento 2026', BD.compacto(R.orcamento2026.valor)], ['Estudantes na rede', BD.num(R.estudantes.valor)], ['Profissionais de saúde', BD.num(R.profissionaisSaude.valor)], ['Fibra óptica municipal', R.fibraKm.texto], ['Câmeras de monitoramento', R.cameras.curto]].map(x => `<div class="linha entre" style="padding:7px 0;border-bottom:1px solid #F1F5F9;font-size:13.5px"><span class="mut">${x[0]}</span><b class="num">${x[1]}</b></div>`).join('')}
         </div>
       </div>`;
   };
@@ -859,7 +859,7 @@
           <div class="integracao">${I('escudo')}<div style="flex:1"><b>Muralha Paulista</b><br><span class="peq mut">Leituras de placa compartilhadas com a SSP-SP</span></div><span class="pilula ok">conectado</span></div>
           <div class="integracao">${I('camera')}<div style="flex:1"><b>CIM: Centro Integrado de Monitoramento</b><br><span class="peq mut">Videomonitoramento e despacho de viaturas</span></div><span class="pilula ok">conectado</span></div>
           <div class="integracao">${I('semaforo')}<div style="flex:1"><b>Central semafórica</b><br><span class="peq mut">Planos adaptativos por horário</span></div><span class="pilula ok">conectado</span></div>
-          <p class="peq mut" style="margin:10px 0 0">Parque municipal de ${BD.num(R.cameras.valor)} câmeras ${real(R.cameras.fonte)}</p>
+          <p class="peq mut" style="margin:10px 0 0">${R.cameras.texto} ${real(R.cameras.fonte)}</p>
         </div>
       </div>`;
   };
@@ -1118,7 +1118,7 @@
         <div class="cartao">${topoCartao('Ranking Connected Smart Cities', 'estrela', real(csc.fonte))}
           <div class="ranking-csc"><div><div class="pos">${csc.r2025}º<small> lugar</small></div><span class="mut">Brasil, edição 2025</span></div>
           <div><span class="pilula ok sem-ponto">${I('tendencia')} subiu ${csc.r2024 - csc.r2025} posições</span><p class="peq mut" style="margin:8px 0 0">Em 2024, Barueri ficou em ${csc.r2024}º lugar nacional.</p></div></div>
-          <div style="margin-top:18px">${[['Fibra óptica municipal', R.fibraKm.texto, R.fibraKm.fonte], ['Pontos de Wi\u2011Fi público', BD.num(R.wifiPontos.valor), R.wifiPontos.fonte], ['Câmeras de monitoramento', BD.num(R.cameras.valor), R.cameras.fonte], ['Escolas municipais', BD.num(R.escolas.valor), R.escolas.fonte]].map(x => `<div class="linha entre" style="padding:8px 0;border-bottom:1px solid #F1F5F9;font-size:13.5px"><span class="mut">${x[0]}</span><span class="linha"><b class="num">${x[1]}</b>${real(x[2])}</span></div>`).join('')}</div>
+          <div style="margin-top:18px">${[['Fibra óptica municipal', R.fibraKm.texto, R.fibraKm.fonte], ['Pontos de Wi\u2011Fi público', BD.num(R.wifiPontos.valor), R.wifiPontos.fonte], ['Câmeras de monitoramento', R.cameras.curto, R.cameras.fonte], ['Escolas municipais', BD.num(R.escolas.valor), R.escolas.fonte]].map(x => `<div class="linha entre" style="padding:8px 0;border-bottom:1px solid #F1F5F9;font-size:13.5px"><span class="mut">${x[0]}</span><span class="linha"><b class="num">${x[1]}</b>${real(x[2])}</span></div>`).join('')}</div>
         </div>
         <div class="cartao">${topoCartao('Notas por eixo: evolução e meta', 'barras', sim())}<div class="graf" style="height:400px"><canvas id="g-csc" role="img" aria-label="Notas por eixo do Connected Smart Cities em 2024, 2025 e meta 2026"></canvas></div></div>
       </div>
@@ -1454,7 +1454,7 @@
   };
 
   // ---------- navegação ----------
-  $('#nav').innerHTML = '<div class="grupo">Módulos</div>' + MODULOS.map(m => `<a class="nav-item" href="#/${m.id}" data-m="${m.id}">${I(m.icone)}<span>${m.nome}</span>${m.id === 'licitacoes' ? `<span class="cont">${S.licitacoes.filter(l => l.riscos.length).length}</span>` : ''}</a>`).join('');
+  $('#nav').innerHTML = '<div class="grupo">Módulos</div>' + MODULOS.map(m => `<a class="nav-item" href="#/${m.id}" data-m="${m.id}">${I(m.icone)}<span>${m.nome}</span>${m.id === 'licitacoes' ? `<span class="cont">${S.licitacoes.filter(l => l.riscos.length).length}</span>` : ''}${m.novo ? '<span class="selo-novo">Novo</span>' : ''}</a>`).join('');
   let buscaPendente = '';
   const area = $('#area');
   function render(r) {

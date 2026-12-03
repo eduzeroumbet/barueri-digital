@@ -97,7 +97,10 @@ ok(MODULOS.every(id => new RegExp('M\\.' + id + ' = function').test(gestorJs)), 
 const indexHtml = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
 ok(MODULOS.every(id => indexHtml.includes(`['${id}',`)), 'os 17 módulos aparecem na grade da capa');
 ok(indexHtml.includes('17 módulos, uma só plataforma') && !/14 módulos/.test(indexHtml), 'capa anuncia 17 módulos');
-ok(['Barueri não começa do zero', 'O desafio não é começar. É juntar.', '4 apps, 8 ou mais portais, 3 canais de aviso: 1 entrada', 'Jurídico, editais e avisos integrados'].every(t => indexHtml.includes(t)), 'capa com "Barueri não começa do zero", a frase do desafio e o número de entradas');
+ok(['Barueri não começa do zero', 'O desafio não é começar. É juntar.', 'Jurídico, editais e avisos integrados'].every(t => indexHtml.includes(t)), 'capa com "Barueri não começa do zero", a frase do desafio e a seção de integrados');
+ok(!indexHtml.includes('<p class="juntar-frase">'), 'capa sem a linha repetida "4 apps, 8 ou mais portais, 3 canais de aviso: 1 entrada"');
+const MAILTO_APRES = 'mailto:edu@xavante.tech?subject=Apresenta%C3%A7%C3%A3o%20Barueri%20Digital';
+ok((indexHtml.match(new RegExp(MAILTO_APRES.replace(/[?.%]/g, '\\$&'), 'g')) || []).length >= 2 && />edu@xavante\.tech<\/a><\/span>/.test(indexHtml), 'capa com "Agendar apresentação" no topo e abaixo da tabela, com o e-mail visível');
 ok(['juridico', 'editais', 'comunicacao'].every(r => indexHtml.includes(`href="gestor.html#/${r}"`)), 'capa com cartões para #/juridico, #/editais e #/comunicacao');
 const moradorJs = fs.readFileSync(path.join(RAIZ, 'assets/morador.js'), 'utf8');
 ok(['telas.avisos = function', 'telas.oportunidades = function', 'subtelas.servicos = function', 'href="#/avisos"'].every(t => moradorJs.includes(t)), 'morador com sino, Avisos, Oportunidades e Serviços da cidade');
@@ -106,13 +109,12 @@ ok(['#/juridico', '#/editais', '#/comunicacao', '#/avisos', '#/oportunidades', '
 // o valor antigo da dívida ativa não aparece mais em nenhuma tela
 ok(![gestorJs, moradorJs, indexHtml].some(t => t.includes('227,3') || t.includes('dividaAtiva2024')), 'nenhuma tela usa a dívida ativa de 2024 (R$ 227,3 mi)');
 
-// 2c. Indexação: só a capa aparece em busca
+// 2c. Indexação: protótipo fora das buscas
 console.log('Indexação');
 const ROBOTS_META = /<meta name="robots" content="noindex, nofollow">/;
-['morador.html', 'gestor.html'].forEach(f => ok(ROBOTS_META.test(fs.readFileSync(path.join(RAIZ, f), 'utf8')), `${f} com meta robots noindex, nofollow`));
-ok(!/name="robots"/.test(indexHtml), 'index.html continua indexável');
+['index.html', 'morador.html', 'gestor.html'].forEach(f => ok(ROBOTS_META.test(fs.readFileSync(path.join(RAIZ, f), 'utf8')), `${f} com meta robots noindex, nofollow`));
 const robotsTxt = fs.existsSync(path.join(RAIZ, 'robots.txt')) ? fs.readFileSync(path.join(RAIZ, 'robots.txt'), 'utf8') : '';
-ok(!/^Disallow: \/(morador|gestor)\.html$/m.test(robotsTxt), 'robots.txt deixa os buscadores lerem o noindex de morador.html e gestor.html');
+ok(/^User-agent: \*$/m.test(robotsTxt) && /^Disallow: \/$/m.test(robotsTxt), 'robots.txt com "User-agent: *" e "Disallow: /"');
 
 // 3. Nenhum travessão nos HTML/JS
 console.log('Texto sem travessão');

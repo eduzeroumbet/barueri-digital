@@ -1,3 +1,3 @@
 User-agent: *
-Allow: /
-# morador.html e gestor.html levam meta robots noindex, nofollow (protótipo, não é canal oficial)
+Disallow: /
+# protótipo: index.html, morador.html e gestor.html também levam meta robots noindex, nofollow
