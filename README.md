@@ -57,3 +57,7 @@ Confere que os arquivos principais existem, carrega `dados.js` num contexto `vm`
 ## Publicação no GitHub Pages
 
 Publicável a partir da raiz da branch `main` (Settings > Pages > Deploy from a branch > `main` / `root`).
+
+Endereço público: https://barueri.xavante.tech/ (domínio próprio configurado pelo arquivo `CNAME`). Os links entre páginas são relativos, então o site funciona na raiz do domínio.
+
+Proposta e protótipo: Xavante Tech · edu@xavante.tech
