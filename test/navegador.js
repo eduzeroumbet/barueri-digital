@@ -1,6 +1,7 @@
 /* Verificação no navegador do protótipo Barueri Digital (Playwright + Chromium). Uso: npm run test:navegador
  * Serve a pasta localmente e abre as rotas em 1440x900 e 390x844, direto pela URL e navegando pelo menu.
  * Falha com erro de console, gráfico vazio, mapa Leaflet sem tiles ou com tamanho errado, rolagem horizontal
+ * botão ou chip cortado na borda do celular (390x844 e 360x740), último item do morador coberto pela barra inferior
  * e com as regras da auditoria (placas mascaradas, bases somando 7, números do retorno iguais na capa e no gestor). */
 'use strict';
 const http = require('http');
@@ -21,6 +22,13 @@ const ROTAS_MORADOR = ['', '#/pedidos', '#/mais/mapa', '#/mais/educacao', '#/mai
 const LARGURAS = [
   { nome: '1440x900', ctx: { viewport: { width: 1440, height: 900 } } },
   { nome: '390x844', ctx: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: devices['iPhone 13'].userAgent } }
+];
+// layout no celular: todas as telas do morador e os módulos integrados do gestor
+const TELAS_MORADOR = ['#/inicio', '#/tributos', '#/pedidos', '#/saude', '#/mais', '#/mais/educacao', '#/mais/transito', '#/mais/mapa', '#/mais/transparencia', '#/mais/ouvidoria', '#/mais/wifi', '#/mais/servicos', '#/avisos', '#/avisos/preferencias', '#/oportunidades', '#/oportunidades/empresas'];
+const LAYOUT_CELULAR = ['index.html'].concat(TELAS_MORADOR.map(h => 'morador.html' + h), INTEGRADOS);
+const CELULARES = [
+  { nome: '390x844', ctx: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: devices['iPhone 13'].userAgent } },
+  { nome: '360x740', ctx: { viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: devices['iPhone 13'].userAgent } }
 ];
 // placa de formato válido completo (antigo ABC-1234 e Mercosul ABC1D23)
 const PLACA_VALIDA = /\b[A-Z]{3}-?\d[A-Z0-9]\d{2}\b/;
@@ -303,6 +311,52 @@ const ESPECIFICAS = {
   }
 };
 
+// layout no celular: sem rolagem horizontal, nenhum botão ou chip cortado na borda (fora de área rolável),
+// sino do gestor na mesma linha do "Agendar", edital em uma coluna e, no morador, o fim da lista acima da barra de abas
+async function checarLayoutCelular(page) {
+  return page.evaluate(() => {
+    const falhas = [], iw = innerWidth;
+    const nome = el => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).join('.') : '');
+    const sw = document.documentElement.scrollWidth;
+    if (sw > iw) falhas.push(`rolagem horizontal: scrollWidth ${sw} > innerWidth ${iw}`);
+    const rolavel = el => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { if (/auto|scroll/.test(getComputedStyle(p).overflowX)) return true; } return false; };
+    Array.from(document.querySelectorAll('a, button, .chip, .pilula, .selo')).forEach(el => {
+      if (el.closest('.lateral, .leaflet-container') || !el.getClientRects().length || rolavel(el)) return;
+      const r = el.getBoundingClientRect();
+      if (r.width && (r.right > iw + 1 || r.left < -1)) falhas.push(`cortado na borda: ${nome(el)} "${el.textContent.trim().slice(0, 30)}" (${Math.round(r.left)} a ${Math.round(r.right)})`);
+    });
+    // menus do topo e filtros de avisos cabem inteiros na tela, sem rolagem escondida
+    document.querySelectorAll('.topo nav, .topo-g, #filtro-avisos').forEach(el => {
+      if (el.scrollWidth > el.clientWidth + 1) falhas.push(`${nome(el)} não cabe na largura: scrollWidth ${el.scrollWidth} > ${el.clientWidth}`);
+    });
+    const sino = document.querySelector('.topo-g #sino'), cta = document.querySelector('.topo-g a.cta-topo');
+    if (sino && cta) {
+      const s = sino.getBoundingClientRect(), c = cta.getBoundingClientRect();
+      if (Math.abs((s.top + s.bottom) / 2 - (c.top + c.bottom) / 2) > 2) falhas.push(`sino fora da linha do "Agendar" (sino em y=${Math.round(s.top)}, Agendar em y=${Math.round(c.top)})`);
+    }
+    document.querySelectorAll('.ed-dados').forEach((d, i) => {
+      const cols = getComputedStyle(d).gridTemplateColumns.split(' ').length;
+      if (cols !== 1) falhas.push(`cartão de edital ${i + 1} com ${cols} colunas no celular`);
+    });
+    document.querySelectorAll('#tela .op-item .txt b, #lista-editais .ed-dados b').forEach(b => {
+      if (b.scrollWidth > b.clientWidth + 1) falhas.push(`texto espremido ou cortado: "${b.textContent.trim().slice(0, 30)}"`);
+    });
+    const abas = document.querySelector('nav.abas');
+    if (abas) {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      const topoAbas = abas.getBoundingClientRect().top;
+      const visiveis = sel => Array.from(document.querySelectorAll(sel)).filter(e => e.getClientRects().length && e.getBoundingClientRect().height);
+      const itens = visiveis('#tela .lista-item, #tela .aviso-m, #tela .servico-m, #tela .cartao');
+      const ultimo = itens[itens.length - 1], filhos = visiveis('#tela .tela > *'), fim = filhos[filhos.length - 1], rodape = document.querySelector('.rodape-app');
+      if (!ultimo) falhas.push('nenhum item de lista encontrado na tela do morador');
+      [['último item da lista', ultimo], ['fim da tela', fim], ['rodapé', rodape]].forEach(([rot, el]) => {
+        if (el && el.getBoundingClientRect().bottom > topoAbas + 0.5) falhas.push(`${rot} (${nome(el)}) coberto pela barra inferior: termina em ${Math.round(el.getBoundingClientRect().bottom)}, barra começa em ${Math.round(topoAbas)}`);
+      });
+    }
+    return falhas;
+  });
+}
+
 // capa e #/retorno precisam mostrar exatamente os mesmos números
 async function compararRetorno(ctx, base) {
   const p = await ctx.newPage();
@@ -398,6 +452,24 @@ async function main() {
 
     const cmp = await compararRetorno(ctx, base);
     registrar('capa x #/retorno x #/visao: mesmos números', cmp.falhas, cmp.resumo);
+    await ctx.close();
+  }
+
+  for (const cel of CELULARES) {
+    console.log(`\n== ${cel.nome}: layout no celular (bordas, barra inferior, sino, editais)`);
+    const ctx = await navegador.newContext(Object.assign({ locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' }, cel.ctx));
+    await ctx.addInitScript(antesDaPagina);
+    for (const url of LAYOUT_CELULAR) {
+      const page = await ctx.newPage();
+      await page.goto(base + '/' + url, { waitUntil: 'load' });
+      await page.waitForTimeout(300);
+      const falhas = await checarLayoutCelular(page);
+      resultados.push({ largura: cel.nome, nome: 'layout: ' + url, falhas });
+      totalFalhas += falhas.length;
+      console.log(`  ${falhas.length ? 'FALHA' : 'ok   '} ${cel.nome}  layout: ${url}`);
+      falhas.forEach(f => console.log('          - ' + f));
+      await page.close();
+    }
     await ctx.close();
   }
 

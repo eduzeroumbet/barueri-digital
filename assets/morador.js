@@ -583,7 +583,7 @@
       $$('[data-candidatar]').forEach(b => b.addEventListener('click', () => { b.outerHTML = '<span class="pilula ok">enviado</span>'; BD.toast('Interesse registrado: ' + b.dataset.candidatar + ' (simulação)'); }));
     });
     const abas = `<div class="abas-m" role="tablist"><a role="tab" href="#/oportunidades" class="${emp ? '' : 'on'}" aria-selected="${!emp}">Para você</a><a role="tab" href="#/oportunidades/empresas" class="${emp ? 'on' : ''}" aria-selected="${emp}">Para empresas</a></div>`;
-    const item = (ic, t, sub2, botao) => `<div class="lista-item">${I(ic, 'bola')}<div class="txt"><b>${esc(t)}</b><span>${sub2}</span></div>${botao || ''}</div>`;
+    const item = (ic, t, sub2, botao) => `<div class="lista-item op-item">${I(ic, 'bola')}<div class="txt"><b>${esc(t)}</b><span>${sub2}</span></div>${botao || ''}</div>`;
     if (emp) {
       return `${cab('Oportunidades', 'Licitações abertas da prefeitura', '#/mais')}${abas}
         ${titulo('Licitações abertas', sim())}
