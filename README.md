@@ -19,7 +19,7 @@ Protótipo navegável de uma plataforma única de gestão inteligente para a Pre
 | `#/escolas` | Escolas conectadas | Link de internet das 107 escolas |
 | `#/saude` | Saúde em tempo real | Filas, equipes e insumos das 22 UBS |
 | `#/licitacoes` | Licitações | Funil da Lei 14.133 com análise de risco |
-| `#/contratos` | Contratos e Jurídico | Vigências, aditivos, garantias e prazos processuais |
+| `#/contratos` | Contratos | Vigências, aditivos, garantias e fiscais de contrato; processos e prazos ficam no Jurídico integrado |
 | `#/mapa` | Mapa de serviços | Equipamentos públicos e pedidos abertos em camadas |
 | `#/indicadores` | Indicadores | Connected Smart Cities e ODS |
 | `#/atendimento` | Atendimento ao cidadão | Pedidos, SLA, satisfação e ranking de secretarias |
@@ -74,7 +74,7 @@ robots.txt          só a capa indexável
 .nojekyll           publicação direta no GitHub Pages
 ```
 
-A navegação usa hash routing: `morador.html#/tributos`, `morador.html#/mais/transito`, `gestor.html#/receita`, `gestor.html#/contratos/processos` etc.
+A navegação usa hash routing: `morador.html#/tributos`, `morador.html#/mais/transito`, `gestor.html#/receita`, `gestor.html#/drones/tributos` etc.
 
 ## Dados
 

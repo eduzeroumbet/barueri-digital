@@ -20,7 +20,7 @@
     { id: 'escolas', nome: 'Escolas conectadas', icone: 'escola', desc: 'Link de internet das 107 escolas municipais' },
     { id: 'saude', nome: 'Saúde em tempo real', icone: 'coracao', desc: 'Filas, equipes e insumos das 22 UBS' },
     { id: 'licitacoes', nome: 'Licitações', icone: 'martelo', desc: 'Funil da Lei 14.133 com análise de risco' },
-    { id: 'contratos', nome: 'Contratos e Jurídico', icone: 'balanca', desc: 'Vigências, aditivos, garantias e prazos processuais' },
+    { id: 'contratos', nome: 'Contratos', icone: 'balanca', desc: 'Vigências, aditivos, garantias e fiscais de contrato' },
     { id: 'mapa', nome: 'Mapa de serviços', icone: 'mapa', desc: 'Equipamentos públicos e pedidos abertos em camadas' },
     { id: 'indicadores', nome: 'Indicadores', icone: 'alvo', desc: 'Connected Smart Cities e ODS com metas' },
     { id: 'atendimento', nome: 'Atendimento ao cidadão', icone: 'megafone', desc: 'Pedidos, SLA, satisfação e ranking de secretarias' },
@@ -1047,69 +1047,36 @@
       <div class="cartao">${topoCartao('Processos licitatórios (Lei 14.133/2021)', 'martelo', sim())}<p class="peq mut" style="margin-top:-6px">Clique em uma linha para comparar o preço e ver a linha do tempo.</p><div id="t-lic"></div></div>`;
   };
 
-  // ===== g. Contratos e Jurídico =====
-  M.contratos = function (m, sub) {
-    const C = S.contratos, Pr = S.processos;
-    const aba = sub === 'processos' ? 'processos' : 'contratos';
+  // ===== g. Contratos =====
+  M.contratos = function (m) {
+    const C = S.contratos;
     const pilDias = d => d < 0 ? `<span class="pilula critico">vencido há ${-d} d</span>` : d <= 30 ? `<span class="pilula critico">${d} dias</span>` : d <= 60 ? `<span class="pilula alerta">${d} dias</span>` : d <= 120 ? `<span class="pilula info">${d} dias</span>` : `<span class="pilula ok">${d} dias</span>`;
     depois(() => {
-      $$('.abas-g button').forEach(b => b.addEventListener('click', () => { location.hash = '#/contratos' + (b.dataset.aba === 'processos' ? '/processos' : ''); }));
-      if (aba === 'contratos') {
-        BD.tabela($('#t-contratos'), {
-          dados: C, placeholder: 'Buscar contrato, fornecedor, objeto ou fiscal', altura: 520, ordem: { col: 5, dir: 1 },
-          colunas: [
-            { chave: 'numero', titulo: 'Contrato', fmt: v => `<span class="num forte">${v}</span>` },
-            { chave: 'fornecedor', titulo: 'Fornecedor' },
-            { chave: 'objeto', titulo: 'Objeto' },
-            { chave: 'valor', titulo: 'Valor', dir: true, fmt: v => BD.brl(v, false) },
-            { chave: 'fim', titulo: 'Fim da vigência', fmt: v => BD.data(v) },
-            { chave: 'diasParaVencer', titulo: 'Vence em', fmt: pilDias },
-            { chave: 'pctAditivado', titulo: '% aditivado', dir: true, fmt: v => `<div style="min-width:120px">${barraMini(v, 35, v > 25 ? 'var(--vermelho)' : v > 20 ? 'var(--ambar)' : 'var(--azul)', BD.pct(v))}${v > 25 ? '<span class="vermelho-t peq forte">acima do limite do art. 125</span>' : ''}</div>` },
-            { chave: 'garantia', titulo: 'Garantia', fmt: (v, r) => v === 'Sem garantia' ? '<span class="pilula alerta">sem garantia</span>' : `${v}<br><span class="peq mut">${BD.brl(r.valorGarantia, false)}</span>` },
-            { chave: 'fiscal', titulo: 'Fiscal' }
-          ],
-          filtros: [{ rotulo: 'Situação', opcoes: [{ valor: 'v60', rotulo: 'Vencendo em 60 dias' }, { valor: 'venc', rotulo: 'Vencidos' }, { valor: 'adt', rotulo: 'Aditivo acima de 25%' }, { valor: 'gar', rotulo: 'Sem garantia' }], teste: (r, v) => v === 'v60' ? r.diasParaVencer >= 0 && r.diasParaVencer <= 60 : v === 'venc' ? r.diasParaVencer < 0 : v === 'adt' ? r.pctAditivado > 25 : r.garantia === 'Sem garantia' }]
-        });
-      } else {
-        BD.tabela($('#t-proc'), {
-          dados: Pr, placeholder: 'Buscar processo, assunto ou responsável', altura: 460, ordem: { col: 5, dir: 1 },
-          colunas: [
-            { chave: 'numero', titulo: 'Processo', fmt: v => `<span class="num peq forte">${v}</span>` },
-            { chave: 'tipo', titulo: 'Tipo', fmt: v => `<span class="pilula ${v === 'TCE-SP' ? 'alerta' : v === 'Execução fiscal' ? 'ok' : 'info'} sem-ponto">${v}</span>` },
-            { chave: 'assunto', titulo: 'Assunto' },
-            { chave: 'polo', titulo: 'Polo' },
-            { chave: 'valorRisco', titulo: 'Valor em risco', dir: true, fmt: (v, r) => r.polo === 'Ativo' ? `<span class="verde-t">${BD.brl(v, false)}</span>` : BD.brl(v, false) },
-            { chave: 'prazo', titulo: 'Prazo', fmt: v => BD.data(v) },
-            { chave: 'probabilidade', titulo: 'Probabilidade de perda', ordenar: r => ['remota', 'possível', 'provável'].indexOf(r.probabilidade), fmt: v => `<span class="pilula ${v === 'provável' ? 'critico' : v === 'possível' ? 'alerta' : 'ok'}">${v}</span>` },
-            { chave: 'responsavel', titulo: 'Responsável' }
-          ],
-          filtros: [{ rotulo: 'Tipo', opcoes: ['Execução fiscal', 'Ação civil pública', 'Trabalhista', 'TCE-SP'], teste: (r, v) => r.tipo === v }]
-        });
-      }
+      BD.tabela($('#t-contratos'), {
+        dados: C, placeholder: 'Buscar contrato, fornecedor, objeto ou fiscal', altura: 520, ordem: { col: 5, dir: 1 },
+        colunas: [
+          { chave: 'numero', titulo: 'Contrato', fmt: v => `<span class="num forte">${v}</span>` },
+          { chave: 'fornecedor', titulo: 'Fornecedor' },
+          { chave: 'objeto', titulo: 'Objeto' },
+          { chave: 'valor', titulo: 'Valor', dir: true, fmt: v => BD.brl(v, false) },
+          { chave: 'fim', titulo: 'Fim da vigência', fmt: v => BD.data(v) },
+          { chave: 'diasParaVencer', titulo: 'Vence em', fmt: pilDias },
+          { chave: 'pctAditivado', titulo: '% aditivado', dir: true, fmt: v => `<div style="min-width:120px">${barraMini(v, 35, v > 25 ? 'var(--vermelho)' : v > 20 ? 'var(--ambar)' : 'var(--azul)', BD.pct(v))}${v > 25 ? '<span class="vermelho-t peq forte">acima do limite do art. 125</span>' : ''}</div>` },
+          { chave: 'garantia', titulo: 'Garantia', fmt: (v, r) => v === 'Sem garantia' ? '<span class="pilula alerta">sem garantia</span>' : `${v}<br><span class="peq mut">${BD.brl(r.valorGarantia, false)}</span>` },
+          { chave: 'fiscal', titulo: 'Fiscal' }
+        ],
+        filtros: [{ rotulo: 'Situação', opcoes: [{ valor: 'v60', rotulo: 'Vencendo em 60 dias' }, { valor: 'venc', rotulo: 'Vencidos' }, { valor: 'adt', rotulo: 'Aditivo acima de 25%' }, { valor: 'gar', rotulo: 'Sem garantia' }], teste: (r, v) => v === 'v60' ? r.diasParaVencer >= 0 && r.diasParaVencer <= 60 : v === 'venc' ? r.diasParaVencer < 0 : v === 'adt' ? r.pctAditivado > 25 : r.garantia === 'Sem garantia' }]
+      });
     });
-    const passivo = Pr.filter(p => p.polo === 'Passivo');
-    const agenda = Pr.slice().sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 12);
-    const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-    const hoje = new Date(DADOS.geradoEm + 'T12:00');
-    const diasAte = iso => Math.round((new Date(iso + 'T12:00') - hoje) / 864e5);
-    return cab(m) + `<div class="abas-g" role="tablist"><button role="tab" data-aba="contratos" class="${aba === 'contratos' ? 'on' : ''}" aria-selected="${aba === 'contratos'}">Contratos</button><button role="tab" data-aba="processos" class="${aba === 'processos' ? 'on' : ''}" aria-selected="${aba === 'processos'}">Processos e prazos</button></div>` + (aba === 'contratos' ? `
+    return cab(m) + `
       <div class="kpis">
         ${kpi({ icone: 'moeda', rot: 'Valor total dos contratos', val: BD.compacto(soma(C, c => c.valor)), det: C.length + ' contratos monitorados' })}
         ${kpi({ icone: 'relogio', rot: 'Vencendo em 60 dias', val: C.filter(c => c.diasParaVencer >= 0 && c.diasParaVencer <= 60).length, det: C.filter(c => c.diasParaVencer < 0).length + ' já vencidos', cor: 'ambar' })}
         ${kpi({ icone: 'alerta', rot: 'Aditivo acima de 25%', val: C.filter(c => c.pctAditivado > 25).length, det: 'Limite do art. 125 da Lei 14.133', cor: 'vermelho' })}
         ${kpi({ icone: 'escudo', rot: 'Sem garantia contratual', val: C.filter(c => c.garantia === 'Sem garantia').length, det: 'Avaliar exigência no próximo aditivo', cor: 'ambar' })}
       </div>
-      <div class="cartao">${topoCartao('Contratos vigentes', 'documento', sim())}<p class="peq mut" style="margin-top:-6px">Semáforo de vigência: vermelho até 30 dias, âmbar até 60, azul até 120. Acréscimos acima de 25% do valor inicial excedem o limite do art. 125 da Lei 14.133/2021 (50% para reforma de edifício ou equipamento).</p><div id="t-contratos"></div></div>` : `
-      <div class="kpis">
-        ${kpi({ icone: 'balanca', rot: 'Valor em risco (polo passivo)', val: BD.compacto(soma(passivo, p => p.valorRisco)), det: passivo.length + ' processos contra o município', cor: 'vermelho' })}
-        ${kpi({ icone: 'alerta', rot: 'Perda provável', val: BD.compacto(soma(passivo.filter(p => p.probabilidade === 'provável'), p => p.valorRisco)), det: 'Provisionar no orçamento', cor: 'ambar' })}
-        ${kpi({ icone: 'moeda', rot: 'Execuções fiscais (polo ativo)', val: BD.compacto(soma(Pr.filter(p => p.polo === 'Ativo'), p => p.valorRisco)), det: 'Créditos em cobrança judicial', cor: 'verde' })}
-        ${kpi({ icone: 'calendario', rot: 'Prazos nos próximos 7 dias', val: Pr.filter(p => diasAte(p.prazo) <= 7).length, det: Pr.filter(p => p.tipo === 'TCE-SP').length + ' processos no TCE-SP' })}
-      </div>
-      <div class="grade g12">
-        <div class="cartao">${topoCartao('Agenda de prazos', 'calendario', sim())}<div class="agenda">${agenda.map(p => { const d = new Date(p.prazo + 'T12:00'), n = diasAte(p.prazo); return `<div class="dia"><div class="data-box"><b>${d.getDate()}</b><span>${MES[d.getMonth()]}</span></div><div class="txt"><b>${esc(p.assunto)}</b><span class="mut">${p.tipo} · ${esc(p.responsavel)}</span></div><span class="pilula ${n <= 7 ? 'critico' : n <= 20 ? 'alerta' : 'neutro'}">${n} d</span></div>`; }).join('')}</div></div>
-        <div class="cartao">${topoCartao('Processos judiciais e administrativos', 'balanca', sim())}<div id="t-proc"></div></div>
-      </div>`);
+      <div class="cartao">${topoCartao('Contratos vigentes', 'documento', sim())}<p class="peq mut" style="margin-top:-6px">Semáforo de vigência: vermelho até 30 dias, âmbar até 60, azul até 120. Acréscimos acima de 25% do valor inicial excedem o limite do art. 125 da Lei 14.133/2021 (50% para reforma de edifício ou equipamento).</p><div id="t-contratos"></div></div>
+      <a class="cartao atalho-mod" href="#/juridico" style="margin-top:16px">${I('livro', 'g')}<div><span class="rot">Processos e prazos estão no Jurídico integrado</span><b>Processos judiciais, intimações e prazos do TCE-SP</b><span class="det">Abrir o módulo Jurídico integrado</span></div>${I('seta')}</a>`;
   };
 
   // ===== h. Mapa de serviços =====
@@ -1537,7 +1504,6 @@
     .concat(S.ubs.map(u => ({ t: u.nome, tipo: 'UBS', rota: 'saude', icone: 'coracao', q: u.nome })))
     .concat(S.contratos.map(c => ({ t: c.numero + ' · ' + c.fornecedor, tipo: 'Contrato', rota: 'contratos', icone: 'documento', q: c.numero })))
     .concat(S.licitacoes.map(l => ({ t: l.numero + ' · ' + l.objeto, tipo: 'Licitação', rota: 'licitacoes', icone: 'martelo', q: l.numero })))
-    .concat(S.processos.map(p => ({ t: p.numero + ' · ' + p.assunto, tipo: 'Processo', rota: 'contratos/processos', icone: 'balanca', q: p.numero })))
     .concat(S.imoveis.map(i => ({ t: 'Imóvel ' + i.inscricao + ' · ' + i.bairro, tipo: 'Imóvel', rota: 'receita', icone: 'predio', q: i.inscricao })))
     .concat(S.retorno.alavancas.map(a => ({ t: a.nome, tipo: 'Retorno', rota: 'retorno', icone: 'retorno' })))
     .concat(S.drones.bases.map(b => ({ t: b.nome + ' · drones 24h', tipo: 'Base de drone', rota: 'drones', icone: 'drone' })))

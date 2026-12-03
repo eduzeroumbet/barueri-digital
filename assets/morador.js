@@ -612,13 +612,10 @@
     const lista = [];
     R.existentes.forEach(e => (e.servicos || []).forEach(s => lista.push(Object.assign({ icone: e.icone, fonte: e.fonte }, s))));
     lista.sort((a, b) => ORDEM.indexOf(a.nome) - ORDEM.indexOf(b.nome));
-    depois(() => {
-      $$('[data-servico]').forEach(b => b.addEventListener('click', () => BD.toast(`No Barueri Digital, ${b.dataset.servico} abre aqui dentro, com o seu login gov.br (simulação)`)));
-    });
     return `${cab('Serviços da cidade', 'O que a prefeitura já oferece, num só lugar', '#/mais')}
       <div class="cartao info-m"><p class="peq" style="margin:0">Barueri não começa do zero. Estes serviços já existem; o Barueri Digital junta todos num só app, com o mesmo login.</p></div>
       <div class="cartao">${lista.map(s => `<div class="lista-item servico-m">${I(s.icone, 'bola')}<div class="txt"><b>${esc(s.nome)}</b><span>${esc(s.desc)}</span><span class="linha" style="gap:6px;flex-wrap:wrap;margin-top:4px"><span class="pilula info sem-ponto">integrado ao Barueri Digital</span>${real(s.fonte)}</span></div>
-        ${s.url ? `<a class="btn peq sec" href="${s.url}" target="_blank" rel="noopener" aria-label="Abrir ${esc(s.nome)} (site oficial)">Abrir ${I('externo', '', 14)}</a>` : `<button class="btn peq sec" data-servico="${esc(s.nome)}">Abrir</button>`}</div>`).join('')}</div>
+        <a class="btn peq sec" href="${s.url}" target="_blank" rel="noopener" aria-label="Abrir ${esc(s.nome)} (site oficial)">Abrir ${I('externo', '', 14)}</a></div>`).join('')}</div>
       <p class="peq mut" style="margin:0 2px">Integração proposta: os botões com seta levam ao site oficial de hoje.</p>`;
   };
 
