@@ -34,7 +34,7 @@ a { color: var(--azul); text-decoration: none; }
 a:hover { text-decoration: underline; }
 h1, h2, h3, h4 { margin: 0 0 .4em; line-height: 1.2; letter-spacing: -.01em; }
 p { margin: 0 0 .8em; }
-button, input, select, textarea { font: inherit; }
+button, input, select, textarea { font: inherit; font-family: inherit; }
 button { cursor: pointer; }
 input, select, textarea { color: inherit; }
 .num { font-variant-numeric: tabular-nums; }

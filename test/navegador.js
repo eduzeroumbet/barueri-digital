@@ -280,7 +280,7 @@ const ESPECIFICAS = {
     // botão de entrada sem imitar a marca gov.br
     const ent = await page.evaluate(() => { const b = document.getElementById('entrar'); return { texto: b ? b.textContent.trim() : '', marca: !!document.querySelector('#login .gov, .btn-govbr'), nota: (document.querySelector('#login .nota-acesso') || {}).textContent || '' }; });
     if (ent.texto !== 'Explorar o app (login simulado)' || ent.marca) falhas.push(`botão de entrada: "${ent.texto}"${ent.marca ? ' com a marca gov.br' : ''}`);
-    if (ent.nota !== 'Na versão real, o acesso será pelo gov.br.') falhas.push(`nota abaixo do botão de entrada: "${ent.nota}"`);
+    if (ent.nota !== 'Login simulado. Na versão real, acesso pelo gov.br. Não é canal oficial.') falhas.push(`nota abaixo do botão de entrada: "${ent.nota}"`);
     const hash = await page.evaluate(() => location.hash);
     const t = await page.evaluate(() => document.getElementById('tela').innerText);
     if (hash === '' || hash === '#/inicio') {
