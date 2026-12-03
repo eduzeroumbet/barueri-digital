@@ -208,11 +208,26 @@
   }
 
   // ---------- mapas (Leaflet) ----------
+  // no celular: um dedo rola a página; o mapa move e amplia com dois dedos (pinça)
   function criarMapa(el, opts) {
     if (!g.L) { el.innerHTML = '<div style="padding:20px;color:#64748B">Mapa indisponível sem conexão com a internet.</div>'; return null; }
     var o = opts || {};
-    var m = L.map(el, { zoomControl: true, scrollWheelZoom: o.scroll !== false, attributionControl: true }).setView(o.centro || DADOS.mapa.centro, o.zoom || DADOS.mapa.zoom);
+    var celular = L.Browser.mobile;
+    var m = L.map(el, { zoomControl: true, scrollWheelZoom: !celular && o.scroll !== false, dragging: !celular, touchZoom: true, attributionControl: true }).setView(o.centro || DADOS.mapa.centro, o.zoom || DADOS.mapa.zoom);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; colaboradores do OpenStreetMap' }).addTo(m);
+    if (celular) {
+      var aviso = L.control({ position: 'bottomleft' });
+      aviso.onAdd = function () { var d = L.DomUtil.create('div', 'aviso-dedos'); d.textContent = 'Use dois dedos para mover o mapa'; return d; };
+      aviso.addTo(m);
+    }
+    // recalcula o tamanho assim que o container fica visível e sempre que ele muda de tamanho
+    var ativo = true;
+    function ajustar() { if (ativo && el.isConnected && el.clientWidth && el.clientHeight) m.invalidateSize(); }
+    requestAnimationFrame(ajustar);
+    setTimeout(ajustar, 60);
+    var ro = g.ResizeObserver ? new ResizeObserver(ajustar) : null;
+    if (ro) ro.observe(el);
+    m.on('unload', function () { ativo = false; if (ro) ro.disconnect(); });
     return m;
   }
   function ponto(lat, lng, cor, raio, popup) {
@@ -295,29 +310,62 @@
 
   // ---------- geradores para o feed em tempo real ----------
   function sortear(l) { return l[Math.floor(Math.random() * l.length)]; }
+  function embaralhar(l) { var a = l.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function minutosAtras(min) { return new Date(Date.now() - min * 60000); }
+  // mantém só o item mais recente de cada tipo (a lista já vem do mais novo para o mais antigo)
+  function unicosPorTipo(lista, tipo, max) {
+    var vistos = {};
+    return lista.filter(function (x) { var k = tipo(x); if (vistos[k]) return false; vistos[k] = true; return true; }).slice(0, max || lista.length);
+  }
+  // placa simulada sempre mascarada: nunca exibe uma placa de formato válido completo (ex.: SDW•••8)
+  var MASCARA = '•••';
+  function mascararPlaca(p) { var s = String(p).replace(/[^A-Za-z0-9]/g, '').toUpperCase(); return s.slice(0, 3) + MASCARA + s.slice(-1); }
   var ICONE_CAT = { 'Buraco na via': 'obra', 'Iluminação pública': 'lampada', 'Poda de árvore': 'arvore', 'Entulho e descarte': 'lixo', 'Falta de medicamento': 'remedio', 'Solicitação de vaga em creche': 'escola' };
-  function gerarDemanda() {
-    var cat = sortear(DADOS.modelosFeed.cidadao);
+  // prioridade fixa por tipo de evento
+  var PRIO_CAT = { 'Buraco na via': 'média', 'Iluminação pública': 'média', 'Poda de árvore': 'baixa', 'Entulho e descarte': 'baixa', 'Falta de medicamento': 'alta', 'Solicitação de vaga em creche': 'baixa' };
+  var PRIO_SAUDE = { 'Falta de insumo': 'média', 'Equipamento quebrado': 'média', 'Transferência': 'alta' };
+  // quando (Date) e o tipo são opcionais: sem eles, hora atual e tipo sorteado
+  function gerarDemanda(quando, categoria) {
+    var d = quando || new Date();
+    var cat = categoria || sortear(DADOS.modelosFeed.cidadao);
     var b = sortear(DADOS.bairros);
-    var prio = Math.random() < 0.18 ? 'alta' : (Math.random() < 0.5 ? 'média' : 'baixa');
     return {
-      categoria: cat, icone: ICONE_CAT[cat] || 'alerta', bairro: b.nome, prioridade: prio,
+      categoria: cat, icone: ICONE_CAT[cat] || 'alerta', bairro: b.nome, prioridade: PRIO_CAT[cat] || 'média',
       lat: b.lat + (Math.random() - .5) * 0.012, lng: b.lng + (Math.random() - .5) * 0.012,
       protocolo: '156-2026-' + String(Math.floor(88000 + Math.random() * 9000)),
-      hora: hora(), canal: sortear(['App', 'App', 'WhatsApp', 'Telefone 156'])
+      hora: hora(d), ts: d.getTime(), canal: sortear(['App', 'App', 'WhatsApp', 'Telefone 156'])
     };
   }
-  function gerarDemandaSaude() {
-    var m = sortear(DADOS.modelosFeed.saude);
+  function gerarDemandaSaude(quando, modelo) {
+    var d = quando || new Date();
+    var m = modelo || sortear(DADOS.modelosFeed.saude);
     var u = sortear(DADOS.simulado.ubs);
-    return { tipo: m.tipo, texto: sortear(m.textos), ubs: u.nome, prioridade: m.tipo === 'Transferência' ? 'alta' : (Math.random() < 0.4 ? 'alta' : 'média'), hora: hora(), icone: m.tipo === 'Transferência' ? 'ambulancia' : (m.tipo === 'Falta de insumo' ? 'caixa' : 'alerta') };
+    return { tipo: m.tipo, texto: sortear(m.textos), ubs: u.nome, prioridade: PRIO_SAUDE[m.tipo] || 'média', hora: hora(d), ts: d.getTime(), icone: m.tipo === 'Transferência' ? 'ambulancia' : (m.tipo === 'Falta de insumo' ? 'caixa' : 'alerta') };
   }
-  function gerarPlaca() {
-    var m = sortear(DADOS.modelosFeed.placas);
+  function gerarPlaca(quando, modelo) {
+    var d = quando || new Date();
+    var m = modelo || sortear(DADOS.modelosFeed.placas);
     var c = sortear(DADOS.simulado.cameras);
     var L1 = 'ABCDEFGHJKLMNPRSTUVWXYZ';
-    var placa = L1[Math.floor(Math.random() * 23)] + L1[Math.floor(Math.random() * 23)] + L1[Math.floor(Math.random() * 23)] + Math.floor(Math.random() * 10) + L1[Math.floor(Math.random() * 23)] + Math.floor(Math.random() * 10) + Math.floor(Math.random() * 10);
-    return { tipo: m.tipo, grave: m.grave, placa: placa, camera: c.id, via: c.via, lat: c.lat, lng: c.lng, hora: hora() };
+    var placa = L1[Math.floor(Math.random() * 23)] + L1[Math.floor(Math.random() * 23)] + L1[Math.floor(Math.random() * 23)] + MASCARA + Math.floor(Math.random() * 10);
+    return { tipo: m.tipo, grave: m.grave, placa: placa, camera: c.id, via: c.via, lat: c.lat, lng: c.lng, hora: hora(d), ts: d.getTime() };
+  }
+
+  // ---------- investimento e retorno: números e textos únicos para a capa e o gestor ----------
+  function resumoRetorno() {
+    var C = DADOS.simulado.retorno.cenarios;
+    function s(l) { return l.reduce(function (a, v) { return a + v; }, 0); }
+    function tot(c) { var inv = s(c.investimento), ret = s(c.retorno); return { inv: inv, ret: ret, liq: ret - inv, mult: ret / inv }; }
+    function mi(v) { return 'R$ ' + num(v, 1) + ' mi'; }
+    var c = tot(C.conservador), m = tot(C.meta);
+    return {
+      conservador: c, meta: m,
+      multiplo: 'R$ ' + num(c.mult, 1) + ' a R$ ' + num(m.mult, 1),
+      base: 'Investimento de ' + mi(c.inv) + ' (conservador) a ' + mi(m.inv) + ' (meta) em 5 anos; retorno de ' + mi(c.ret) + ' a ' + mi(m.ret) + '.',
+      cenarios: 'O conservador junta custo alto com ganho baixo; a meta, custo baixo com ganho alto.',
+      curta: 'Retorno de R$ ' + num(c.ret) + ' a ' + num(m.ret) + ' mi sobre R$ ' + num(c.inv) + ' a ' + num(m.inv) + ' mi investidos',
+      fontes: 'ISS, IPTU por drone, dívida ativa e compras'
+    };
   }
   // agenda chamadas em intervalos aleatórios entre min e max segundos
   function aCada(minS, maxS, fn) {
@@ -343,6 +391,8 @@
     CORES: CORES, configurarGraficos: configurarGraficos, grafico: grafico, destruirGraficos: destruirGraficos,
     qrSvg: qrSvg, pixCopiaCola: pixCopiaCola,
     gerarDemanda: gerarDemanda, gerarDemandaSaude: gerarDemandaSaude, gerarPlaca: gerarPlaca, aCada: aCada, sortear: sortear,
+    embaralhar: embaralhar, minutosAtras: minutosAtras, unicosPorTipo: unicosPorTipo, mascararPlaca: mascararPlaca,
+    resumoRetorno: resumoRetorno,
     rotear: rotear
   };
   // hidrata já o que foi lido (scripts ficam no fim do body), evitando salto de layout; o resto no DOMContentLoaded

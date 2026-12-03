@@ -185,7 +185,6 @@
       if (mapa) {
         marcador = L.marker([M.lat, M.lng]).addTo(mapa).bindPopup('Local do problema').openPopup();
         mapa.on('click', e => { local = e.latlng; marcador.setLatLng(e.latlng); $('#local-txt').textContent = `Local marcado: ${BD.num(e.latlng.lat, 5)}, ${BD.num(e.latlng.lng, 5)}`; });
-        setTimeout(() => mapa.invalidateSize(), 50);
         aoSair(() => mapa.remove());
       }
       $('#foto').addEventListener('change', e => {
@@ -350,7 +349,7 @@
       const rota = f.onibus.rota;
       L.polyline(rota, { color: '#1D4ED8', weight: 4, opacity: .7, dashArray: '6 6' }).addTo(mapa);
       BD.ponto(M.lat, M.lng, '#10B981', 8, 'Sua casa').addTo(mapa);
-      const bus = L.marker(rota[0], { icon: L.divIcon({ className: '', html: `<div style="width:34px;height:34px;border-radius:10px;background:#F59E0B;color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.25);padding:6px">${I('onibus')}</div>`, iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(mapa).bindPopup(f.onibus.linha + ' · ' + f.onibus.placa);
+      const bus = L.marker(rota[0], { icon: L.divIcon({ className: '', html: `<div style="width:34px;height:34px;border-radius:10px;background:#F59E0B;color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.25);padding:6px">${I('onibus')}</div>`, iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(mapa).bindPopup(f.onibus.linha + ' · placa ' + BD.mascararPlaca(f.onibus.placa));
       let passo = 0; const total = 30;
       const t = setInterval(() => {
         passo = (passo + 1) % (total + 1);
@@ -359,7 +358,6 @@
         const min = Math.max(0, Math.round((1 - passo / total) * f.onibus.previsao));
         const el = $('#prev-onibus'); if (el) el.textContent = min === 0 ? 'chegando' : min + ' min';
       }, 1500);
-      setTimeout(() => mapa.invalidateSize(), 50);
       aoSair(() => { clearInterval(t); mapa.remove(); });
     });
     depois(() => {
@@ -369,7 +367,7 @@
     });
     return `${cab('Educação', esc(f.nome) + ' · ' + esc(f.escola), '#/mais')}
       ${titulo('Onde está o ônibus escolar', '<span class="ao-vivo">ao vivo</span>')}
-      <div class="cartao"><div class="linha entre" style="margin-bottom:8px"><div><b>${f.onibus.linha}</b> <span class="peq mut">placa ${f.onibus.placa}</span></div><span class="pilula info">chega em <span id="prev-onibus">${f.onibus.previsao} min</span></span></div><div id="mapa-onibus" class="mini-mapa"></div><p class="peq mut" style="margin:6px 0 0">${sim()} Posição ilustrativa</p></div>
+      <div class="cartao"><div class="linha entre" style="margin-bottom:8px"><div><b>${f.onibus.linha}</b> <span class="peq mut">placa ${BD.mascararPlaca(f.onibus.placa)}</span></div><span class="pilula info">chega em <span id="prev-onibus">${f.onibus.previsao} min</span></span></div><div id="mapa-onibus" class="mini-mapa"></div><p class="peq mut" style="margin:6px 0 0">${sim()} Posição ilustrativa</p></div>
       ${titulo('Frequência e boletim', sim())}
       <div class="cartao">
         <div class="linha entre"><span>Frequência no ano</span><b class="num">${BD.pct(f.frequencia)}</b></div>
@@ -398,9 +396,9 @@
       const ativar = $('#za-ativar');
       if (ativar) ativar.addEventListener('click', () => {
         const placa = $('#za-placa').value.trim().toUpperCase();
-        if (!/^[A-Z]{3}-?\d[A-Z0-9]\d{2}$/.test(placa)) { BD.toast('Informe uma placa válida, por exemplo BRU2A26'); return; }
+        if (!/^[A-Z]{3}-?\d[A-Z0-9]\d{2}$/.test(placa)) { BD.toast('Informe uma placa válida: 3 letras e 4 caracteres'); return; }
         estado.zonaAzul = { placa: placa, fim: Date.now() + +tempo.value * 3.6e6, horas: +tempo.value };
-        BD.toast('Zona Azul ativada para ' + placa); render();
+        BD.toast('Zona Azul ativada para ' + BD.mascararPlaca(placa)); render();
       });
       const enc = $('#za-encerrar');
       if (enc) enc.addEventListener('click', () => { estado.zonaAzul = null; BD.toast('Zona Azul encerrada'); render(); });
@@ -410,8 +408,8 @@
       ${titulo('Alertas de vias agora', sim())}
       <div class="cartao">${S.lentidao.map(l => `<div class="lista-item">${I('carro', 'bola')}<div class="txt"><b>${esc(l.via)}</b><span>Velocidade média ${l.velocidade} km/h</span></div><span class="pilula ${l.nivel === 'intensa' ? 'critico' : 'alerta'}">${l.nivel}</span></div>`).join('')}</div>
       ${titulo('Zona Azul digital', sim())}
-      <div class="cartao">${za ? `<div style="text-align:center"><span class="pilula ok">ativa · ${esc(za.placa)}</span><div class="zona-azul-timer" id="za-timer">--:--:--</div><p class="peq mut">Tempo restante de ${za.horas}h contratada(s)</p><button class="btn fantasma bloco" id="za-encerrar">Encerrar estacionamento</button></div>` :
-        `<div class="campo"><label for="za-placa">Placa do veículo</label><input id="za-placa" value="BRU2A26" maxlength="8" style="text-transform:uppercase"></div>
+      <div class="cartao">${za ? `<div style="text-align:center"><span class="pilula ok">ativa · ${esc(BD.mascararPlaca(za.placa))}</span><div class="zona-azul-timer" id="za-timer">--:--:--</div><p class="peq mut">Tempo restante de ${za.horas}h contratada(s)</p><button class="btn fantasma bloco" id="za-encerrar">Encerrar estacionamento</button></div>` :
+        `<div class="campo"><label for="za-placa">Placa do veículo</label><input id="za-placa" placeholder="Placa do seu veículo" maxlength="8" autocomplete="off" style="text-transform:uppercase"></div>
         <div class="campo"><label for="za-tempo">Tempo</label><select id="za-tempo"><option value="1">1 hora</option><option value="2">2 horas</option></select></div>
         <div class="linha entre" style="margin-bottom:12px"><span class="mut">Valor</span><b class="num" id="za-preco"></b></div>
         <button class="btn bloco" id="za-ativar">${I('carro')} Ativar Zona Azul</button>`}</div>
@@ -437,7 +435,6 @@
         { id: 'wifi', nome: 'Wi\u2011Fi público', cor: '#10B981', on: false, grupo: g(S.wifi, '#10B981', 4, w => `<b>${esc(w.local)}</b><br>Wi\u2011Fi Barueri grátis`) },
         { id: 'eco', nome: 'Ecopontos', cor: '#F59E0B', on: true, grupo: g(S.ecopontos, '#F59E0B', 7, e => `<b>${esc(e.nome)}</b><br>${e.horario}`) }
       ]);
-      setTimeout(() => mapa.invalidateSize(), 50);
       aoSair(() => mapa.remove());
     });
     return `${cab('Mapa de serviços', 'Toque nas camadas para ligar ou desligar', '#/mais')}

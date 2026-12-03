@@ -35,27 +35,34 @@
   function ouvir(tipo, fn) { (ouvintes[tipo] = ouvintes[tipo] || []).push(fn); aoSair(() => { ouvintes[tipo] = ouvintes[tipo].filter(f => f !== fn); }); }
   let seq = 0;
 
-  function novaOcorrencia(silencioso) {
-    const d = BD.gerarDemanda(); d.id = ++seq;
+  // sem argumentos: evento novo, com a hora atual; os iniciais recebem hora no passado e tipo definido
+  function novaOcorrencia(quando, cat) {
+    const d = BD.gerarDemanda(quando, cat); d.id = ++seq;
     vivo.ocorrencias.unshift(d); vivo.ocorrencias.length = Math.min(vivo.ocorrencias.length, 40);
-    if (!silencioso) { vivo.pedidosAbertos++; emitir('cidadao', d); }
+    if (!quando) { vivo.pedidosAbertos++; emitir('cidadao', d); }
   }
-  function novaPlaca(silencioso) {
-    const p = BD.gerarPlaca(); p.id = ++seq;
+  function novaPlaca(quando, modelo) {
+    const p = BD.gerarPlaca(quando, modelo); p.id = ++seq;
     vivo.placas.unshift(p); vivo.placas.length = Math.min(vivo.placas.length, 30);
-    if (!silencioso) {
+    if (!quando) {
       if (p.grave) { vivo.alertasTransito++; alerta(`${p.tipo}: placa ${p.placa} em ${p.via}`, 'camera', 'transito'); }
       emitir('placa', p);
     }
   }
-  function novaSaude(silencioso) {
-    const s = BD.gerarDemandaSaude(); s.id = ++seq;
+  function novaSaude(quando, modelo) {
+    const s = BD.gerarDemandaSaude(quando, modelo); s.id = ++seq;
     vivo.saude.unshift(s); vivo.saude.length = Math.min(vivo.saude.length, 30);
-    if (!silencioso) { if (s.prioridade === 'alta') alerta(`${s.ubs}: ${s.texto}`, s.icone, 'saude'); emitir('saude', s); }
+    if (!quando) { if (s.prioridade === 'alta') alerta(`${s.ubs}: ${s.texto}`, s.icone, 'saude'); emitir('saude', s); }
   }
-  for (let i = 0; i < 6; i++) novaOcorrencia(true);
-  for (let i = 0; i < 4; i++) novaPlaca(true);
-  for (let i = 0; i < 5; i++) novaSaude(true);
+  // eventos iniciais: tipos sem repetição e horários espalhados nos últimos 30 a 60 minutos
+  const MF = DADOS.modelosFeed, janela = 30 + Math.random() * 30;
+  const iniciais = [].concat(
+    BD.embaralhar(MF.cidadao).map(c => q => novaOcorrencia(q, c)),
+    BD.embaralhar(MF.placas.filter((p, i, l) => l.findIndex(x => x.tipo === p.tipo) === i)).map(p => q => novaPlaca(q, p)),
+    BD.embaralhar(MF.saude).map(s => q => novaSaude(q, s))
+  );
+  BD.embaralhar(iniciais).forEach((criar, i, l) => criar(BD.minutosAtras(janela - (janela - 2) * (i + Math.random() * 0.8) / l.length)));
+  ['ocorrencias', 'placas', 'saude'].forEach(k => vivo[k].sort((a, b) => b.ts - a.ts));
   BD.aCada(4, 7, () => novaOcorrencia());
   BD.aCada(5, 9, () => novaPlaca());
   BD.aCada(6, 10, () => novaSaude());
@@ -101,9 +108,10 @@
   const depoisFns = [];
   function depois(fn) { depoisFns.push(fn); }
   function aoSair(fn) { limpezas.push(fn); }
+  // BD.criarMapa chama invalidateSize quando o container fica visível (rota nova ou troca de aba)
   function mapaEm(id, opts) {
     const m = BD.criarMapa(document.getElementById(id), opts);
-    if (m) { setTimeout(() => m.invalidateSize(), 60); aoSair(() => m.remove()); }
+    if (m) aoSair(() => m.remove());
     return m;
   }
   const g = (lista, cor, raio, fn) => L.layerGroup(lista.map(x => BD.ponto(x.lat, x.lng, typeof cor === 'function' ? cor(x) : cor, raio, fn(x))));
@@ -122,8 +130,7 @@
     const venc60 = S.contratos.filter(c => c.diasParaVencer >= 0 && c.diasParaVencer <= 60).length;
     const licRisco = S.licitacoes.filter(l => l.riscos.length).length;
     const iptu = R.execucao2025.itens[1];
-    const bases = S.drones.bases;
-    const noAr = bases.filter(b => b.status === 'em voo').length, prontas = bases.filter(b => b.status === 'pronta').length;
+    const bases = S.drones.bases, RR = BD.resumoRetorno();
     const abertasHoje = demandasVivas.concat(S.demandas).filter(d => d.diasAtras === 0 && d.status === 'aberta');
     const porB = {};
     abertasHoje.forEach(d => { porB[d.bairro] = (porB[d.bairro] || 0) + 1; });
@@ -141,12 +148,13 @@
         ouvir('cidadao', d => { BD.ponto(d.lat, d.lng, '#F59E0B', 7, `<b>${esc(d.categoria)}</b><br>${esc(d.bairro)} · ${d.hora}`).addTo(vivoG); });
       }
       const feed = $('#feed-geral');
+      // um item por tipo de evento (o mais recente), do mais novo para o mais antigo
       const desenhar = () => {
-        const itens = vivo.ocorrencias.slice(0, 12).map(d => ({ t: d.id, h: itemOcorrencia(d) }))
-          .concat(vivo.placas.slice(0, 5).map(p => ({ t: p.id, h: itemPlaca(p) })))
-          .concat(vivo.saude.slice(0, 5).map(s => ({ t: s.id, h: itemSaude(s) })))
-          .sort((a, b) => b.t - a.t).slice(0, 16);
-        feed.innerHTML = itens.map(x => x.h).join('');
+        const itens = vivo.ocorrencias.map(d => ({ ts: d.ts, tipo: d.categoria, h: itemOcorrencia(d) }))
+          .concat(vivo.placas.map(p => ({ ts: p.ts, tipo: p.tipo, h: itemPlaca(p) })))
+          .concat(vivo.saude.map(s => ({ ts: s.ts, tipo: s.tipo, h: itemSaude(s) })))
+          .sort((a, b) => b.ts - a.ts);
+        feed.innerHTML = BD.unicosPorTipo(itens, x => x.tipo, 16).map(x => x.h).join('');
         BD.hidratarIcones(feed);
       };
       desenhar();
@@ -166,7 +174,7 @@
       <div class="kpis">
         ${kpi({ icone: 'moeda', rot: 'Arrecadação 2026 (jan a nov)', val: BD.compacto(arrec), det: 'Meta anual de receita tributária: ' + BD.compacto(R.receitaTributaria2026.valor), cor: 'verde' })}
         ${kpi({ icone: 'predio', rot: 'IPTU realizado em 2025', val: BD.pct(iptu.pct), det: BD.compacto(iptu.realizado) + ' de ' + BD.compacto(iptu.previsto), cor: 'ambar', selo: real(R.execucao2025.fonte) })}
-        ${kpi({ icone: 'lista', rot: 'Pedidos abertos no 156', val: BD.num(vivo.pedidosAbertos), id: 'k-pedidos', det: 'Atualiza a cada nova solicitação' })}
+        ${kpi({ icone: 'lista', rot: 'Pedidos abertos no 156', val: BD.num(vivo.pedidosAbertos), id: 'k-pedidos', det: 'Só a zeladoria 156, acumulado em aberto; atualiza a cada pedido' })}
         ${kpi({ icone: 'relogio', rot: 'Tempo médio de espera nas UBS', val: BD.num(media(S.ubs, u => u.espera), 0) + ' min', id: 'k-espera', det: 'Média das 22 unidades agora' })}
         ${kpi({ icone: 'wifi', rot: 'Escolas online', val: online + ' de ' + R.escolas.valor, det: BD.pct(online / R.escolas.valor * 100) + ' com link estável', cor: 'verde' })}
         ${kpi({ icone: 'alerta', rot: 'Alertas de trânsito ativos', val: BD.num(vivo.alertasTransito), id: 'k-transito', det: 'Câmeras LPR e ocorrências', cor: 'vermelho' })}
@@ -174,9 +182,9 @@
         ${kpi({ icone: 'martelo', rot: 'Licitações com alerta de risco', val: licRisco + ' de ' + S.licitacoes.length, det: 'Ver detalhes em Licitações', cor: 'vermelho' })}
       </div>
       <div class="grade g3 atalhos-mod">
-        <a class="cartao atalho-mod" href="#/drones">${I('drone', 'g')}<div><span class="rot">Drones no ar agora</span><b>${noAr} em voo · ${prontas} bases prontas</b><span class="det">${bases.length} bases automáticas cobrindo toda a cidade ${sim()}</span></div>${I('seta')}</a>
-        <a class="cartao atalho-mod" href="#/demandas">${I('pino', 'g')}<div><span class="rot">Demandas abertas hoje por bairro</span><b>${topoB ? esc(topoB) + ': ' + porB[topoB] + ' abertas' : 'Nenhuma aberta hoje'}</b><span class="det">${BD.num(abertasHoje.length)} abertas hoje na cidade ${sim()}</span></div>${I('seta')}</a>
-        <a class="cartao atalho-mod" href="#/retorno">${I('retorno', 'g')}<div><span class="rot">Retorno estimado em 5 anos</span><b>R$ 185 mi a R$ 394 mi</b><span class="det">Investimento que se paga ${BD.seloCalc()}</span></div>${I('seta')}</a>
+        <a class="cartao atalho-mod" href="#/drones">${I('drone', 'g')}<div><span class="rot">Drones agora nas ${bases.length} bases</span><b>${resumoBases(bases)}</b><span class="det">${bases.length} bases automáticas cobrindo toda a cidade ${sim()}</span></div>${I('seta')}</a>
+        <a class="cartao atalho-mod" href="#/demandas">${I('pino', 'g')}<div><span class="rot">Mapa de demandas, todos os canais</span><b>${BD.num(abertasHoje.length)} novas hoje na cidade${topoB ? ' · ' + esc(topoB) + ' lidera com ' + porB[topoB] : ''}</b><span class="det">Abertas hoje em todos os canais (app, 156, WhatsApp, Ouvidoria e outros). Diferente dos pedidos abertos no 156, que somam só a zeladoria acumulada. ${sim()}</span></div>${I('seta')}</a>
+        <a class="cartao atalho-mod" href="#/retorno">${I('retorno', 'g')}<div><span class="rot">Retorno estimado em 5 anos</span><b>R$ ${BD.num(RR.conservador.ret)} mi a R$ ${BD.num(RR.meta.ret)} mi</b><span class="det">Investimento que se paga ${BD.seloCalc()}</span></div>${I('seta')}</a>
       </div>
       <div class="grade g21">
         <div class="cartao">${topoCartao('Mapa geral da cidade', 'mapa', sim())}<div id="cam-geral"></div><div id="mapa-geral" class="mapa" style="height:420px" role="region" aria-label="Mapa de serviços de Barueri"></div></div>
@@ -193,7 +201,7 @@
   // ===== Investimento e retorno =====
   const mi = v => 'R$ ' + BD.num(v, 1) + ' mi';
   M.retorno = function (m) {
-    const RT = S.retorno, C = RT.cenarios, calc = BD.seloCalc();
+    const RT = S.retorno, C = RT.cenarios, calc = BD.seloCalc(), RR = BD.resumoRetorno();
     const acum = l => l.map((_, i) => +soma(l.slice(0, i + 1), x => x).toFixed(1));
     const tot = c => { const inv = soma(c.investimento, x => x), ret = soma(c.retorno, x => x); return { inv, ret, liq: ret - inv, mult: ret / inv }; };
     const T = { conservador: tot(C.conservador), meta: tot(C.meta) };
@@ -230,14 +238,14 @@
     ];
     return cab(m, `<div class="selos">${calc}</div>`) + `
       <div class="cartao heroi-retorno">
-        <div><h2>Barueri Digital não é despesa. É investimento que se paga.</h2><p>Em 5 anos, cada R$ 1 investido volta entre R$ ${BD.num(tc.mult, 1)} e R$ ${BD.num(tm.mult, 1)} ao caixa da prefeitura, com receita que hoje fica na mesa.</p></div>
+        <div><h2>Barueri Digital não é despesa. É investimento que se paga.</h2><p>Em 5 anos, cada R$ 1 investido volta entre R$ ${BD.num(tc.mult, 1)} e R$ ${BD.num(tm.mult, 1)} ao caixa da prefeitura, com receita que hoje fica na mesa.</p><p class="base-retorno" id="base-retorno">${RR.base} ${RR.cenarios}</p></div>
         <div class="abas-g" id="cenarios" role="tablist" aria-label="Cenário"><button role="tab" data-cen="conservador">Conservador</button><button role="tab" data-cen="meta">Meta</button></div>
       </div>
       <div class="kpis k5">
         ${kpi({ icone: 'retorno', rot: 'Retorno em 5 anos', val: mi(tc.ret), id: 'r-ret', det: `Conservador ${mi(tc.ret)} · meta ${mi(tm.ret)}`, cor: 'verde', selo: calc })}
         ${kpi({ icone: 'moeda', rot: 'Investimento total em 5 anos', val: mi(tc.inv), id: 'r-inv', det: `Conservador ${mi(tc.inv)} · meta ${mi(tm.inv)}`, selo: calc })}
         ${kpi({ icone: 'tendencia', rot: 'Retorno líquido', val: mi(tc.liq), id: 'r-liq', det: `De ${mi(tc.liq)} a ${mi(tm.liq)}`, cor: 'verde', selo: calc })}
-        ${kpi({ icone: 'alvo', rot: 'Cada R$ 1 investido volta', val: 'R$ ' + BD.num(tc.mult, 1), id: 'r-mult', det: `De R$ ${BD.num(tc.mult, 1)} a R$ ${BD.num(tm.mult, 1)}`, cor: 'ambar', selo: calc })}
+        ${kpi({ icone: 'alvo', rot: 'Cada R$ 1 investido volta', val: 'R$ ' + BD.num(tc.mult, 1), id: 'r-mult', det: `De R$ ${BD.num(tc.mult, 1)} (conservador: custo alto, ganho baixo) a R$ ${BD.num(tm.mult, 1)} (meta: custo baixo, ganho alto)`, cor: 'ambar', selo: calc })}
         ${kpi({ icone: 'calendario', rot: 'Ponto de equilíbrio', val: 'Mês 21', id: 'r-eq', det: `Conservador: ${C.conservador.equilibrio} · meta: ${C.meta.equilibrio}`, selo: calc })}
       </div>
       <div class="grade g21" style="margin-bottom:16px">
@@ -260,6 +268,11 @@
   // ===== Drones 24h =====
   const COR_DRONE = { pronta: '#10B981', 'em voo': '#1D4ED8', recarregando: '#F59E0B' };
   const CLS_DRONE = { pronta: 'ok', 'em voo': 'info', recarregando: 'alerta' };
+  // todos os estados, mesmo com zero, para a soma fechar o total de bases
+  function resumoBases(B) {
+    const n = st => B.filter(b => b.status === st).length, p = n('pronta');
+    return `${n('em voo')} em voo · ${p} ${p === 1 ? 'pronta' : 'prontas'} · ${n('recarregando')} recarregando`;
+  }
   const CLS_MISSAO = { 'a caminho': 'info', 'no local': 'alerta', 'resolvida sem viatura': 'ok', 'equipe acionada': 'neutro' };
   const COR_TIPO = { 'Ampliação não declarada': '#1D4ED8', 'Nova edificação': '#EF4444', 'Piscina': '#0891B2', 'Mudança de uso para comércio': '#7C3AED', 'Cobertura ou edícula': '#F59E0B' };
   const CLS_DIV = { 'em análise': 'alerta', notificado: 'info', regularizado: 'ok' };
@@ -280,8 +293,8 @@
     const iconeBase = b => L.divIcon({ className: '', html: `<div class="base-drone" style="background:${COR_DRONE[b.status]}">${I('drone')}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
     const popBase = b => `<b>${esc(b.nome)}</b><br>Status: ${b.status}<br>Raio de ${b.raioKm} km · ${b.voosHoje} voos hoje<br>Bateria ${b.bateria}%`;
     depois(() => {
-      const desenharBases = () => { const el = $('#lista-bases'); if (el) el.innerHTML = B.map(b => `<div class="base-item"><span class="ic-st" style="background:${COR_DRONE[b.status]}">${I('drone')}</span><div class="txt"><b>${esc(b.nome)}</b><span class="peq mut">${b.voosHoje} voos hoje · bateria ${b.bateria}%</span></div><span class="pilula ${CLS_DRONE[b.status]}">${b.status}</span></div>`).join(''); };
-      const desenharFeed = () => { const f = $('#feed-drones'); if (f) f.innerHTML = log.slice(0, 14).map(x => `<div class="feed-item">${I('drone')}<div><strong>${esc(x.origem)}</strong> · ${esc(x.bairro)}<div class="meta">${esc(x.base)} · chegada em ${fmtSeg(x.chegadaSeg)} · ${x.hora}</div></div><div class="acoes"><span class="pilula ${CLS_MISSAO[x.status]}">${x.status}</span></div></div>`).join(''); };
+      const desenharBases = () => { const k = $('#k-bases-st'); if (k) k.textContent = resumoBases(B); const el = $('#lista-bases'); if (el) el.innerHTML = B.map(b => `<div class="base-item"><span class="ic-st" style="background:${COR_DRONE[b.status]}">${I('drone')}</span><div class="txt"><b>${esc(b.nome)}</b><span class="peq mut">${b.voosHoje} voos hoje · bateria ${b.bateria}%</span></div><span class="pilula ${CLS_DRONE[b.status]}">${b.status}</span></div>`).join(''); };
+      const desenharFeed = () => { const f = $('#feed-drones'); if (f) f.innerHTML = BD.unicosPorTipo(log, x => x.origem, 14).map(x => `<div class="feed-item">${I('drone')}<div><strong>${esc(x.origem)}</strong> · ${esc(x.bairro)}<div class="meta">${esc(x.base)} · chegada em ${fmtSeg(x.chegadaSeg)} · ${x.hora}</div></div><div class="acoes"><span class="pilula ${CLS_MISSAO[x.status]}">${x.status}</span></div></div>`).join(''); };
       const kpis = () => {
         $('#k-missoes').textContent = BD.num(est.missoes);
         $('#k-chegada').textContent = fmtSeg(Math.round(est.somaSeg / est.missoes));
@@ -360,7 +373,7 @@
     const leg = Object.keys(COR_DRONE).map(k => `<span><i style="background:${COR_DRONE[k]}"></i>${k}</span>`).join('') + '<span><i style="background:#EF4444"></i>ocorrência</span>';
     return `
       <div class="kpis k6">
-        ${kpi({ icone: 'drone', rot: 'Bases automáticas', val: B.length, det: 'Drone em estação de recarga, raio de 2 km' })}
+        ${kpi({ icone: 'drone', rot: 'Bases automáticas', val: B.length, det: `<span id="k-bases-st">${resumoBases(B)}</span>` })}
         ${kpi({ icone: 'mapa', rot: 'Cobertura do território', val: '100%', det: BD.num(R.areaKm2.valor, 1) + ' km² cobertos', cor: 'verde', selo: real(R.areaKm2.fonte) })}
         ${kpi({ icone: 'relogio', rot: 'Tempo médio de chegada', val: fmtSeg(D.tempoMedioSeg), id: 'k-chegada', det: 'Do alerta ao drone no local' })}
         ${kpi({ icone: 'alvo', rot: 'Missões hoje', val: BD.num(D.missoesHoje), id: 'k-missoes', det: 'Atualiza a cada novo voo', cor: 'ambar' })}
@@ -372,7 +385,7 @@
         <div class="cartao">${topoCartao('Missões ao vivo', 'sino', '<span class="ao-vivo">ao vivo</span>' + sim())}<div class="feed feed-m-alto" id="feed-drones" aria-live="polite"></div></div>
       </div>
       <div class="grade g21" style="margin-top:16px">
-        <div class="cartao">${topoCartao('Status das bases', 'drone', sim())}<div class="bases-lista" id="lista-bases"></div></div>
+        <div class="cartao">${topoCartao('Status das bases', 'drone', sim())}<p class="peq mut" style="margin-top:-6px">Cada base tem um drone em estação de recarga automática, com raio de 2 km.</p><div class="bases-lista" id="lista-bases"></div></div>
         <div class="cartao info-box">${topoCartao('Referência e conformidade', 'escudo', real(R.chulaVista.fonte))}
           <p>Referência internacional: em Chula Vista (EUA) o drone chegou em média em ${R.chulaVista.chegadaSeg} segundos e mais de ${R.chulaVista.pctSemViatura}% dos chamados foram resolvidos sem enviar viatura (Polícia de Chula Vista).</p>
           <p class="peq mut" style="margin:0">Operação com autorização da ANAC (RBAC-E 94) e acesso ao espaço aéreo pelo DECEA (ICA 100-40).</p>
@@ -518,7 +531,7 @@
       atualizar();
       $('#filtros-dem').addEventListener('change', e => { const s = e.target.closest('select'); if (s) { filtro[s.dataset.k] = s.value; atualizar(); } });
       const feed = $('#feed-dem');
-      const desenharFeed = () => { feed.innerHTML = todas().filter(d => d.diasAtras === 0).slice(0, 12).map(itemDemanda).join(''); };
+      const desenharFeed = () => { feed.innerHTML = BD.unicosPorTipo(todas().filter(d => d.diasAtras === 0), d => d.tema, 12).map(itemDemanda).join(''); };
       desenharFeed();
       const parar = BD.aCada(4, 7, () => {
         const t = TEMAS[Math.floor(Math.random() * TEMAS.length)], b = BD.sortear(DADOS.bairros);
@@ -1183,7 +1196,7 @@
         ]
       });
       const feed = $('#feed-atend');
-      const desenhar = () => { feed.innerHTML = vivo.ocorrencias.slice(0, 10).map(itemOcorrencia).join(''); BD.hidratarIcones(feed); };
+      const desenhar = () => { feed.innerHTML = BD.unicosPorTipo(vivo.ocorrencias, d => d.categoria, 10).map(itemOcorrencia).join(''); BD.hidratarIcones(feed); };
       desenhar(); ouvir('cidadao', desenhar);
     });
     return cab(m, `<span class="ao-vivo">ao vivo</span>`) + `
@@ -1264,6 +1277,10 @@
     .concat([['Ciclo de decisão de um projeto', 'relogio'], ['Calculadora do tempo de resposta', 'agilidade'], ['Vistoria de imóveis por drone', 'drone'], ['Custo do atraso no IPTU', 'alerta']].map(x => ({ t: x[0], tipo: 'Agilidade', rota: 'agilidade', icone: x[1] })));
   const busca = $('#busca-global'), res = $('#resultados');
   let achados = [], sel = -1;
+  // celular (até 480px): placeholder curto
+  const PH_LONGO = busca.placeholder, celPeq = window.matchMedia('(max-width: 480px)');
+  const ajustarPh = () => { busca.placeholder = celPeq.matches ? 'Buscar na cidade' : PH_LONGO; };
+  ajustarPh(); celPeq.addEventListener('change', ajustarPh);
   function mostrar() {
     res.innerHTML = achados.length ? achados.map((a, i) => `<a href="#/${a.rota}" data-n="${i}"class="${i === sel ? 'sel' : ''}" role="option">${I(a.icone)}<span>${esc(a.t)}</span><small>${a.tipo}</small></a>`).join('') : '<p class="peq mut" style="padding:8px 10px;margin:0">Nada encontrado</p>';
     res.classList.remove('oculto');

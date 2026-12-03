@@ -158,6 +158,7 @@ table.tabela { width: 100%; border-collapse: collapse; font-size: 13px; }
 .camada .ponto { width: 10px; height: 10px; border-radius: 50%; }
 .camada.on { border-color: var(--azul); color: var(--azul); background: #EFF6FF; }
 .camada:not(.on) .ponto { opacity: .3; }
+.aviso-dedos { background: rgba(255,255,255,.9); color: var(--texto-2); font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; box-shadow: var(--sombra); pointer-events: none; }
 
 /* Rodapé */
 .rodape { text-align: center; font-size: 12.5px; color: var(--texto-2); padding: 18px 16px 24px; }
