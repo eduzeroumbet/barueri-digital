@@ -1,6 +1,8 @@
 /* Barueri Digital: centro de comando do gestor */
 body.app-gestor { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 100vh; }
 .lateral { background: var(--marinho); color: #CBD5E1; position: sticky; top: 0; height: 100vh; align-self: start; display: flex; flex-direction: column; padding: 18px 14px; overflow-y: auto; z-index: 30; }
+/* desktop: a coluna da lateral pinta o marinho em toda a altura, mesmo em captura de página inteira */
+@media (min-width: 901px) { body.app-gestor { background: linear-gradient(90deg, var(--marinho) 252px, var(--fundo) 252px); } }
 .lateral .marca { color: #fff; padding: 4px 8px 20px; }
 .lateral .grupo { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: #64748B; font-weight: 700; padding: 14px 10px 6px; }
 .nav-item { display: flex; align-items: center; gap: 11px; padding: 9px 10px; border-radius: 10px; color: #CBD5E1; font-size: 14px; font-weight: 500; margin-bottom: 2px; position: relative; }
@@ -63,7 +65,14 @@ body.app-gestor { display: grid; grid-template-columns: 252px minmax(0, 1fr); mi
 .graf { position: relative; height: 280px; min-height: 120px; }
 .graf.peq { height: 150px; }
 .feed-rola { -webkit-mask-image: linear-gradient(#000 calc(100% - 48px), transparent); mask-image: linear-gradient(#000 calc(100% - 48px), transparent); padding-bottom: 40px; }
-.ver-todas { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; font-weight: 600; }
+.feed-vivo { max-height: 470px; }
+/* divisória de largura total do cartão (anula o padding de 18px) */
+.ver-todas { display: flex; align-items: center; gap: 6px; margin: 8px -18px 0; padding: 12px 18px 0; border-top: 1px solid var(--borda); font-size: 13px; font-weight: 600; }
+@media (max-width: 760px) {
+  /* celular: sem altura fixa nem rolagem, só as 5 primeiras ocorrências */
+  .feed-vivo { max-height: none; overflow: visible; -webkit-mask-image: none; mask-image: none; padding-bottom: 0; }
+  .feed-vivo > .feed-item:nth-child(n+6) { display: none; }
+}
 .multiplos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .multiplos .mult { border: 1px solid var(--borda); border-radius: 12px; padding: 12px; }
 .multiplos .mult b { font-size: 15px; }

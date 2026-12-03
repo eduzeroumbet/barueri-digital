@@ -238,7 +238,7 @@
   var CORES = ['#1D4ED8', '#10B981', '#F59E0B', '#7C3AED', '#0891B2', '#DB2777', '#EA580C', '#94A3B8'];
   function configurarGraficos() {
     if (!g.Chart) return false;
-    Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+    Chart.defaults.font.family = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
     Chart.defaults.font.size = 12;
     Chart.defaults.color = '#475569';
     Chart.defaults.borderColor = '#EEF2F7';

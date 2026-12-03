@@ -83,7 +83,7 @@
     return `<div class="cartao kpi ${o.cor || ''}"><div class="topo-k">${I(o.icone, 'k')}${o.selo || sim()}</div><div class="rot">${o.rot}</div><div class="val" ${o.id ? `id="${o.id}"` : ''}>${o.val}</div>${o.det ? `<div class="det">${o.det}</div>` : ''}</div>`;
   }
   function cab(m, extra) { return `<div class="modulo-cab"><div><h1>${m.nome}</h1><p>${m.desc}</p></div>${extra || ''}</div>`; }
-  function topoCartao(titulo, icone, direita) { return `<div class="cartao-topo"><h3>${icone ? I(icone) : ''}${titulo}</h3><div class="selos">${direita || ''}</div></div>`; }
+  function topoCartao(titulo, icone, direita) { return `<div class="cartao-topo"><h2>${icone ? I(icone) : ''}${titulo}</h2><div class="selos">${direita || ''}</div></div>`; }
   function pilulaPrio(p) { return `<span class="pilula ${p === 'alta' ? 'critico' : p === 'média' ? 'alerta' : 'neutro'}">${p}</span>`; }
   function itemOcorrencia(d) { return `<div class="feed-item">${I(d.icone)}<div><strong>${esc(d.categoria)}</strong> · ${esc(d.bairro)}<div class="meta">${d.protocolo} · ${d.canal} · ${d.hora}</div></div><div class="acoes">${pilulaPrio(d.prioridade)}</div></div>`; }
   function itemPlaca(p, botao) { return `<div class="feed-item" data-id="${p.id}">${I('camera')}<div><span class="placa">${p.placa}</span> <strong style="color:${p.grave ? '#B91C1C' : '#B45309'}">${esc(p.tipo)}</strong><div class="meta">${p.camera} · ${esc(p.via)} · ${p.hora}</div></div><div class="acoes">${botao ? (p.despachado ? '<span class="pilula ok">viatura a caminho</span>' : `<button class="btn peq ${p.grave ? '' : 'sec'}" data-despachar="${p.id}">Despachar</button>`) : `<span class="pilula ${p.grave ? 'critico' : 'alerta'}">placa</span>`}</div></div>`; }
@@ -142,10 +142,12 @@
       ouvir('cidadao', () => { $('#k-pedidos').textContent = BD.num(vivo.pedidosAbertos); });
       ouvir('placa', () => { $('#k-transito').textContent = BD.num(vivo.alertasTransito); });
       ouvir('ubs', () => { $('#k-espera').textContent = BD.num(media(S.ubs, u => u.espera), 0) + ' min'; });
+      // celular: rótulos curtos (jan, fev...) retos, todos visíveis, com fonte menor
+      const celular = window.matchMedia('(max-width: 760px)').matches;
       BD.grafico('g-arrec', {
         type: 'bar',
         data: { labels: S.arrecadacao2026.map(x => x.mes), datasets: [{ label: 'Arrecadação 2026', data: S.arrecadacao2026.map(x => x.valor), backgroundColor: BD.CORES[0], borderRadius: 4, maxBarThickness: 26 }] },
-        options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + BD.compacto(c.raw) } } }, scales: { y: { ticks: { callback: v => BD.compacto(v) } }, x: { grid: { display: false } } } }
+        options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + BD.compacto(c.raw) } } }, scales: { y: { ticks: { callback: v => BD.compacto(v) } }, x: { grid: { display: false }, ticks: celular ? { maxRotation: 0, minRotation: 0, autoSkip: false, font: { size: 10 } } : {} } } }
       });
     });
     return cab(m, `<span class="ao-vivo">ao vivo</span>`) + `
@@ -160,8 +162,8 @@
         ${kpi({ icone: 'martelo', rot: 'Licitações com alerta de risco', val: licRisco + ' de ' + S.licitacoes.length, det: 'Ver detalhes em Licitações', cor: 'vermelho' })}
       </div>
       <div class="grade g21">
-        <div class="cartao">${topoCartao('Mapa geral da cidade', 'mapa', sim())}<div id="cam-geral"></div><div id="mapa-geral" class="mapa" style="height:420px"></div></div>
-        <div class="cartao">${topoCartao('Ocorrências ao vivo', 'sino', '<span class="ao-vivo">ao vivo</span>' + sim())}<div class="feed feed-rola" id="feed-geral" style="max-height:470px" aria-live="polite"></div><a class="ver-todas" href="#/transito">Ver todas ${I('seta', '', 16)}</a></div>
+        <div class="cartao">${topoCartao('Mapa geral da cidade', 'mapa', sim())}<div id="cam-geral"></div><div id="mapa-geral" class="mapa" style="height:420px" role="region" aria-label="Mapa de serviços de Barueri"></div></div>
+        <div class="cartao">${topoCartao('Ocorrências ao vivo', 'sino', '<span class="ao-vivo">ao vivo</span>' + sim())}<div class="feed feed-rola feed-vivo" id="feed-geral" aria-live="polite"></div><a class="ver-todas" href="#/transito">Ver todas ${I('seta', '', 16)}</a></div>
       </div>
       <div class="grade g21" style="margin-top:16px">
         <div class="cartao">${topoCartao('Arrecadação mensal 2026', 'barras', sim())}<div class="graf"><canvas id="g-arrec" role="img" aria-label="Gráfico de barras da arrecadação mensal de 2026"></canvas></div></div>
@@ -627,7 +629,7 @@
       ouvir('cidadao', d => L.circle([d.lat, d.lng], { radius: 260, stroke: false, fillColor: '#EF4444', fillOpacity: .14 }).addTo(calor));
     });
     return cab(m, `<div class="selos">${sim()}<span class="peq mut">Quantidade de Wi-Fi ${real(R.wifiPontos.fonte)}</span></div>`) + `
-      <div class="cartao"><div id="cam-cheio"></div><div id="mapa-cheio" class="mapa mapa-cheio"></div><p class="peq mut" style="margin:8px 0 0">Posições ilustrativas. A camada de pedidos abertos sobrepõe círculos translúcidos: quanto mais vermelho, maior a concentração.</p></div>`;
+      <div class="cartao"><div id="cam-cheio"></div><div id="mapa-cheio" class="mapa mapa-cheio" role="region" aria-label="Mapa de serviços de Barueri"></div><p class="peq mut" style="margin:8px 0 0">Posições ilustrativas. A camada de pedidos abertos sobrepõe círculos translúcidos: quanto mais vermelho, maior a concentração.</p></div>`;
   };
 
   // ===== i. Indicadores =====
