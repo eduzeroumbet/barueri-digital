@@ -100,9 +100,17 @@
     .modulo h3 { font-size: 16px; margin: 0; }
     .modulo p { font-size: 13.5px; color: var(--texto-2); margin: 0; }
     .modulo .lados { font-size: 13px; font-weight: 600; color: #5B6472; margin-top: auto; }
-    .g5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .g6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    /* cartão de chamada que fecha a grade: borda tracejada e fundo suave para não parecer mais um módulo */
+    .modulo-todos { display: flex; flex-direction: column; gap: 10px; color: var(--azul); background: #F5F8FF; border: 1.5px dashed #93C5FD; box-shadow: none; transition: transform .15s, background .15s, border-color .15s; }
+    .modulo-todos:hover, .modulo-todos:focus-visible { text-decoration: none; transform: translateY(-3px); background: #EFF6FF; border-color: var(--azul); }
+    .modulo-todos .ic { width: 42px; height: 42px; padding: 9px; border-radius: 12px; background: var(--azul); color: #fff; }
+    .modulo-todos h3 { font-size: 16px; margin: 0; }
+    .modulo-todos p { font-size: 13.5px; color: var(--texto-2); margin: 0; }
+    .modulo-todos .lados { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; margin-top: auto; }
+    .modulo-todos .lados .ic { width: 16px; height: 16px; padding: 0; background: none; color: inherit; }
     .faixa { margin-top: 30px; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; }
-    .faixa .cartao { display: flex; gap: 12px; align-items: center; }
+    .faixa .cartao { display: flex; gap: 12px; align-items: start; }
     .faixa .ic { width: 36px; height: 36px; padding: 8px; border-radius: 10px; background: var(--marinho); color: #fff; }
     .faixa b { font-size: 18px; display: block; }
     .faixa span.t { font-size: 13px; color: var(--texto-2); }
@@ -164,7 +172,7 @@
     a.destaque-num:hover, a.destaque-num:focus-visible { text-decoration: none; transform: translateY(-3px); box-shadow: 0 12px 30px rgba(15,23,42,.1); }
     .investe .btn { margin-top: 20px; }
     .ret-nota { margin: 16px 0 0; max-width: 820px; }
-    @media (max-width: 1100px) { .g5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 1100px) { .g6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @media (max-width: 560px) { .investe-in { padding: 22px 18px; } .destaque-num b { font-size: 22px; } }
     @media (max-width: 900px) {
       .heroi-in { grid-template-columns: 1fr; } .vitrine { display: none; } .faixa { grid-template-columns: repeat(2, minmax(0,1fr)); }
@@ -181,7 +189,7 @@
       .numero .rot { flex-direction: column; align-items: flex-start; gap: 4px; }
       .faixa .selo { display: flex; width: max-content; margin-top: 4px; }
     }
-    @media (max-width: 560px) { .g5 { grid-template-columns: 1fr 1fr; } .cta { min-width: 0; width: 100%; } .faixa { grid-template-columns: 1fr; } }
+    @media (max-width: 560px) { .g6 { grid-template-columns: 1fr 1fr; } .cta { min-width: 0; width: 100%; } .faixa { grid-template-columns: 1fr; } }
     /* celular estreito: módulos em uma coluna para títulos e descrições não ficarem espremidos */
     @media (max-width: 420px) { #grade-modulos { grid-template-columns: minmax(0, 1fr); } }
   </style>
@@ -255,7 +263,7 @@
   <section class="secao" id="modulos">
     <h2>17 módulos, uma só plataforma</h2>
     <p class="sub">Cada módulo tem a visão do morador e a visão do gestor, com os mesmos dados na mesma base. Clique para abrir no centro de comando.</p>
-    <div class="grade g5" id="grade-modulos"></div>
+    <div class="grade g6" id="grade-modulos"></div>
     <div class="integra">
       <h3>Conversa com o que a prefeitura já tem</h3>
       <p>A plataforma se integra ao sistema tributário e à NFS-e, ao e-SUS, ao sistema escolar, ao Centro Integrado de Monitoramento, à Muralha Paulista, ao PNCP e ao Audesp, com login pelo gov.br.</p>
@@ -269,7 +277,7 @@
     <p class="sub">A mesma base de dados serve a Procuradoria, a captação de recursos e a comunicação com o morador.</p>
     <div class="grade g3">
       <div class="cartao integrado">
-        <h3><span data-i="livro"></span>Jurídico</h3>
+        <h3><span data-i="livro"></span>Jurídico integrado</h3>
         <ul>
           <li>Cobrança da dívida ativa na ordem aviso, acordo, protesto e execução seletiva (Tema 1.184 STF e Res. CNJ 547/2024)</li>
           <li>Contencioso e prazos do TCE-SP na mesma tela</li>
@@ -278,7 +286,7 @@
         <a class="ver" href="gestor.html#/juridico">Ver no centro de comando <span data-i="seta"></span></a>
       </div>
       <div class="cartao integrado">
-        <h3><span data-i="radar"></span>Editais</h3>
+        <h3><span data-i="radar"></span>Editais e oportunidades</h3>
         <ul>
           <li>Radar diário de captação: Transferegov, Novo PAC, Caixa, Finep, BNDES, FEHIDRO e emendas</li>
           <li>Prazos Siconfi, Audesp, Siops e Siope para não sujar o CAUC</li>
@@ -287,7 +295,7 @@
         <a class="ver" href="gestor.html#/editais">Ver no centro de comando <span data-i="seta"></span></a>
       </div>
       <div class="cartao integrado">
-        <h3><span data-i="mensagem"></span>Avisos pelo app</h3>
+        <h3><span data-i="mensagem"></span>Central de avisos</h3>
         <ul>
           <li>Avisos por bairro, tema e perfil</li>
           <li>O morador escolhe temas e canais (LGPD)</li>
@@ -309,7 +317,7 @@
       </div>
       <div class="grade g3">
         <div class="cartao destaque-num" id="card-retorno"><span data-i="retorno"></span><b id="ret-mult">R$ 2,9 a R$ 9,7</b><span class="t">de volta para cada R$ 1 investido</span>
-          <span class="t forte"><span id="ret-curta">Investimento de R$ 41 a 64 mi em 5 anos, retorno de R$ 185 a 394 mi</span> (cálculo a confirmar)</span></div>
+          <span class="t forte"><span id="ret-curta">Investimento de R$ 41 a 64 mi em 5 anos, retorno de R$ 185 a 394 mi</span></span></div>
         <div class="cartao destaque-num"><span data-i="drone"></span><b>2 a 3 min</b><span class="t forte">para chegar à ocorrência</span><span class="t">Drones 24h: 7 bases, cobertura de toda a cidade</span><span class="base">(estimativa)</span></div>
         <a class="cartao destaque-num link" href="gestor.html#/agilidade"><span data-i="agilidade"></span><b>Até 9 vezes</b><span class="t">mais rápida a decisão de projeto</span><span class="base">de 135 para 15 dias (estimativa)</span></a>
       </div>
@@ -369,7 +377,9 @@
       ];
       document.getElementById('grade-modulos').innerHTML = mods.map(function (m) {
         return '<a class="cartao modulo" href="gestor.html#/' + m[0] + '">' + BD.icone(m[1]) + (m[5] ? '<span class="selo-novo">Novo</span>' : '') + '<h3>' + m[2] + '</h3><p>' + m[3] + '</p><span class="lados">' + m[4] + '</span></a>';
-      }).join('');
+      }).join('') +
+        // 18º cartão: fecha a última linha da grade (6 x 3 no desktop)
+        '<a class="cartao modulo-todos" href="gestor.html">' + BD.icone('grafico') + '<h3>Ver tudo no centro de comando</h3><p>Os 17 módulos numa só tela.</p><span class="lados">Abrir o gestor ' + BD.icone('seta', '', 16) + '</span></a>';
 
       // o que a prefeitura já oferece x o que o Barueri Digital acrescenta
       document.getElementById('tabela-existentes').innerHTML = R.existentes.map(function (e) {

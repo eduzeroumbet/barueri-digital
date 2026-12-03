@@ -160,8 +160,19 @@
           .sort((a, b) => b.ts - a.ts);
         feed.innerHTML = BD.unicosPorTipo(itens, x => x.tipo, 16).map(x => x.h).join('');
         BD.hidratarIcones(feed);
+        caber();
+      };
+      // só itens inteiros no painel: o que não cabe na altura do feed fica oculto (no celular a altura é livre)
+      const caber = () => {
+        const lista = Array.from(feed.children);
+        lista.forEach(i => i.classList.remove('oculto'));
+        const alt = feed.clientHeight;
+        if (!alt) return;
+        lista.forEach(i => { if (i.offsetTop - feed.offsetTop + i.offsetHeight > alt) i.classList.add('oculto'); });
       };
       desenhar();
+      window.addEventListener('resize', caber);
+      aoSair(() => window.removeEventListener('resize', caber));
       ['cidadao', 'placa', 'saude'].forEach(t => ouvir(t, desenhar));
       ouvir('cidadao', () => { $('#k-pedidos').textContent = BD.num(vivo.pedidosAbertos); });
       ouvir('placa', () => { $('#k-transito').textContent = BD.num(vivo.alertasTransito); });
@@ -187,7 +198,7 @@
       </div>
       <div class="grade g3 atalhos-mod">
         <a class="cartao atalho-mod" href="#/drones">${I('drone', 'g')}<div><span class="rot">Drones agora nas ${bases.length} bases</span><b>${resumoBases(bases)}</b><span class="det">${bases.length} bases automáticas cobrindo toda a cidade ${sim()}</span></div>${I('seta')}</a>
-        <a class="cartao atalho-mod" href="#/demandas">${I('pino', 'g')}<div><span class="rot">Mapa de demandas, todos os canais</span><b>${BD.num(abertasHoje.length)} novas hoje na cidade${topoB ? ' · ' + esc(topoB) + ' lidera com ' + porB[topoB] : ''}</b><span class="det">Abertas hoje em todos os canais (app, 156, WhatsApp, Ouvidoria e outros). Diferente dos pedidos abertos no 156, que somam só a zeladoria acumulada. ${sim()}</span></div>${I('seta')}</a>
+        <a class="cartao atalho-mod" href="#/demandas">${I('pino', 'g')}<div><span class="rot">Mapa de demandas, todos os canais</span><b>${BD.num(abertasHoje.length)} novas hoje na cidade${topoB ? ' · ' + esc(topoB) + ' lidera com ' + porB[topoB] : ''}</b><span class="det">Todos os canais: app, 156, WhatsApp e Ouvidoria. ${sim()}</span></div>${I('seta')}</a>
         <a class="cartao atalho-mod" href="#/retorno">${I('retorno', 'g')}<div><span class="rot">Retorno estimado em 5 anos</span><b>R$ ${BD.num(RR.conservador.ret)} mi a R$ ${BD.num(RR.meta.ret)} mi</b><span class="det">Investimento que se paga ${BD.seloCalc()}</span></div>${I('seta')}</a>
         <a class="cartao atalho-mod" href="#/juridico">${I('livro', 'g')}<div><span class="rot">Jurídico integrado</span><b>Dívida ativa de ${BD.compacto(R.dividaAtiva2025.bruto)}</b><span class="det">${S.juridico.intimacoes.filter(x => x.dias <= 7).length} intimações vencem em 7 dias ${sim()}</span></div>${I('seta')}</a>
         <a class="cartao atalho-mod" href="#/editais">${I('radar', 'g')}<div><span class="rot">Editais e oportunidades</span><b>PPP de iluminação: janela até ${BD.data(ppp.prazo).slice(0, 5)}</b><span class="det">Barueri elegível, até R$ 50 mi para estudos ${real(ppp.fonte)}</span></div>${I('seta')}</a>
@@ -195,7 +206,7 @@
       </div>
       <div class="grade g21">
         <div class="cartao">${topoCartao('Mapa geral da cidade', 'mapa', sim())}<div id="cam-geral"></div><div id="mapa-geral" class="mapa" style="height:420px" role="region" aria-label="Mapa de serviços de Barueri"></div></div>
-        <div class="cartao">${topoCartao('Ocorrências ao vivo', 'sino', '<span class="ao-vivo">ao vivo</span>' + sim())}<div class="feed feed-rola feed-vivo" id="feed-geral" aria-live="polite"></div><a class="ver-todas" href="#/transito">Ver todas ${I('seta', '', 16)}</a></div>
+        <div class="cartao">${topoCartao('Ocorrências ao vivo', 'sino', '<span class="ao-vivo">ao vivo</span>' + sim())}<div class="feed feed-vivo" id="feed-geral" aria-live="polite"></div><a class="ver-todas" href="#/transito">Ver todas ${I('seta', '', 16)}</a></div>
       </div>
       <div class="grade g21" style="margin-top:16px">
         <div class="cartao">${topoCartao('Arrecadação mensal 2026', 'barras', sim())}<div class="graf"><canvas id="g-arrec" role="img" aria-label="Gráfico de barras da arrecadação mensal de 2026"></canvas></div></div>
@@ -1465,7 +1476,7 @@
     BD.destruirGraficos();
     area.innerHTML = M[mod.id](mod, r.sub);
     $('#titulo-modulo').textContent = mod.nome;
-    document.title = mod.id === 'visao' ? 'Barueri Digital, Centro de comando' : mod.nome + ' | Barueri Digital, Centro de comando';
+    document.title = mod.id === 'visao' ? 'Centro de comando | Barueri Digital' : mod.nome + ' | Centro de comando | Barueri Digital';
     $$('.nav-item[data-m]').forEach(a => { const on = a.dataset.m === mod.id; a.classList.toggle('ativo', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     BD.hidratarIcones(area);
     depoisFns.splice(0).forEach(fn => fn());
