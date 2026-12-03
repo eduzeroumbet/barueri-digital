@@ -14,8 +14,10 @@ try { ({ chromium, devices } = require('playwright')); } catch (e) {
 
 const RAIZ = path.resolve(__dirname, '..');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json' };
-const ROTAS_GESTOR = ['visao', 'retorno', 'drones', 'demandas', 'agilidade'];
-const MODULOS = ['visao', 'retorno', 'drones', 'demandas', 'agilidade', 'receita', 'transito', 'escolas', 'saude', 'licitacoes', 'contratos', 'mapa', 'indicadores', 'atendimento'];
+const ROTAS_GESTOR = ['visao', 'retorno', 'drones', 'demandas', 'agilidade', 'receita', 'juridico', 'editais', 'comunicacao'];
+const MODULOS = ['visao', 'retorno', 'drones', 'demandas', 'agilidade', 'receita', 'transito', 'escolas', 'saude', 'licitacoes', 'contratos', 'mapa', 'indicadores', 'atendimento', 'juridico', 'editais', 'comunicacao'];
+const INTEGRADOS = ['juridico', 'editais', 'comunicacao'].map(r => 'gestor.html#/' + r);
+const ROTAS_MORADOR = ['', '#/pedidos', '#/mais/mapa', '#/mais/educacao', '#/mais/transparencia', '#/avisos', '#/avisos/preferencias', '#/oportunidades', '#/oportunidades/empresas', '#/mais/servicos'];
 const LARGURAS = [
   { nome: '1440x900', ctx: { viewport: { width: 1440, height: 900 } } },
   { nome: '390x844', ctx: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: devices['iPhone 13'].userAgent } }
@@ -113,17 +115,23 @@ const ESPECIFICAS = {
       cards: Array.from(document.querySelectorAll('#grade-modulos > a.modulo')).map(a => a.getAttribute('href')),
       ctas: ['a.cta.morador', 'a.cta.gestor'].map(s => { const a = document.querySelector(s); return a && a.tagName === 'A' ? a.getAttribute('href') : null; }),
       agil: (document.querySelector('a.destaque-num[href="gestor.html#/agilidade"]') || {}).textContent || '',
-      robots: (document.querySelector('meta[name=robots]') || {}).content || ''
+      robots: (document.querySelector('meta[name=robots]') || {}).content || '',
+      existentes: document.querySelectorAll('#tabela-existentes tr').length,
+      integrados: Array.from(document.querySelectorAll('#integrados a.modulo')).map(a => a.getAttribute('href')),
+      titulo: (document.querySelector('#modulos h2') || {}).textContent || ''
     }));
     const esperados = MODULOS.map(id => 'gestor.html#/' + id);
     if (JSON.stringify(r.cards) !== JSON.stringify(esperados)) falhas.push(`cards da capa: ${JSON.stringify(r.cards)}`);
+    if (r.existentes !== 13) falhas.push(`"Barueri não começa do zero" com ${r.existentes} linhas, esperado 13`);
+    if (JSON.stringify(r.integrados) !== JSON.stringify(INTEGRADOS)) falhas.push(`cartões de jurídico, editais e avisos: ${JSON.stringify(r.integrados)}`);
+    if (r.titulo !== '17 módulos, uma só plataforma') falhas.push(`título dos módulos: "${r.titulo}"`);
     if (r.ctas[0] !== 'morador.html' || r.ctas[1] !== 'gestor.html') falhas.push(`CTAs da capa: ${JSON.stringify(r.ctas)}`);
     if (!/de 135 para 15 dias \(estimativa\)/.test(r.agil)) falhas.push('card "Até 9 vezes" sem a base ou sem link para #/agilidade');
     if (/noindex/.test(r.robots)) falhas.push('capa marcada como noindex');
-    // teclado: Tab precisa passar pelos 2 CTAs e pelos 14 cards
+    // teclado: Tab precisa passar pelos 2 CTAs, pelos 17 cards e pelos 3 cartões integrados
     await page.evaluate(() => { document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0); });
     const focados = new Set();
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 100; i++) {
       await page.keyboard.press('Tab');
       const h = await page.evaluate(() => { const a = document.activeElement; return a && a.tagName === 'A' ? a.getAttribute('href') : null; });
       if (h) focados.add(h);
@@ -169,11 +177,106 @@ const ESPECIFICAS = {
       const t = await page.evaluate(() => (document.getElementById('k-bases-st') || {}).textContent || '');
       if (!/^\d+ em voo · \d+ prontas? · \d+ recarregando$/.test(t)) falhas.push(`KPI de bases sem a soma de estados: "${t}"`);
     }
+    const texto = () => page.evaluate(() => document.getElementById('area').innerText);
+    if (rota === 'visao') {
+      const at = await page.evaluate(() => ['juridico', 'editais', 'comunicacao'].filter(r => !document.querySelector(`a.atalho-mod[href="#/${r}"]`)));
+      if (at.length) falhas.push(`visão geral sem atalho para: ${at.join(', ')}`);
+    }
+    if (rota === 'receita') {
+      const t = await texto();
+      if (!t.includes('da dívida ativa de R$ 343,1 mi (estoque bruto)')) falhas.push('simulador de recuperação sem "R$ 343,1 mi (estoque bruto)"');
+      if (t.includes('227,3')) falhas.push('Receita ainda mostra a dívida ativa de R$ 227,3 mi');
+    }
+    if (rota === 'juridico') {
+      const t = await texto();
+      ['R$ 343,1 mi', 'R$ 219,9 mi', 'R$ 123,2 mi', 'Execuções com perfil de extinção (Res. CNJ 547)', 'Domicílio Judicial Eletrônico', 'LC 214/2025', 'A representação judicial e os pareceres oficiais seguem com os procuradores municipais.']
+        .forEach(x => { if (!t.includes(x)) falhas.push(`#/juridico sem "${x}"`); });
+      const etapas = await page.$$eval('.funil.cobranca .etapa', l => l.length);
+      if (etapas !== 5) falhas.push(`funil da cobrança com ${etapas} etapas`);
+    }
+    if (rota === 'editais') {
+      const r = await page.evaluate(() => {
+        const primeiro = document.querySelector('#lista-editais .edital');
+        const antes = document.querySelectorAll('#lista-editais .edital').length;
+        const sel = document.getElementById('f-area'); sel.value = 'Saúde'; sel.dispatchEvent(new Event('change'));
+        const saude = Array.from(document.querySelectorAll('#lista-editais .edital')).every(e => e.innerText.includes('Saúde'));
+        const depois = document.querySelectorAll('#lista-editais .edital').length;
+        sel.value = ''; sel.dispatchEvent(new Event('change'));
+        return { topo: primeiro ? primeiro.innerText : '', destaque: primeiro && primeiro.classList.contains('em-destaque'), reaisNoTopo: Array.from(document.querySelectorAll('#lista-editais .edital')).slice(0, 3).every(e => e.querySelector('.selo.real')), antes, depois, saude, area: document.getElementById('area').innerText };
+      });
+      if (!r.destaque || !r.topo.includes('Barueri elegível') || !r.topo.includes('nova janela a cada 180 dias')) falhas.push('PPP de iluminação fora do destaque ou sem os selos "Barueri elegível" e "nova janela a cada 180 dias"');
+      if (!r.reaisNoTopo) falhas.push('os 3 editais reais não estão no topo com selo de fonte oficial');
+      if (!(r.depois < r.antes && r.depois > 0 && r.saude)) falhas.push(`filtro por área não funciona (${r.antes} > ${r.depois})`);
+      if (!r.area.includes('Pendência no CAUC trava transferências voluntárias (LRF, art. 25)')) falhas.push('#/editais sem a nota do CAUC');
+      if (!/fora da conta do retorno/.test(r.area)) falhas.push('#/editais sem o aviso de editais fora da conta do retorno');
+    }
+    if (rota === 'comunicacao') {
+      const r = await page.evaluate(() => {
+        const alc = () => document.getElementById('av-alcance').textContent;
+        const a0 = alc();
+        const chk = document.querySelector('#av-bairros input:not(:checked)'); chk.click();
+        const a1 = alc();
+        const sel = document.getElementById('av-tema'); sel.value = 'Obras no bairro'; sel.dispatchEvent(new Event('change'));
+        const dois0 = /dois níveis/.test(document.getElementById('av-aprov').innerText);
+        const sw = document.getElementById('av-eleitoral'); sw.click();
+        const bloqueados = Array.from(sel.options).filter(o => o.disabled).map(o => o.value);
+        const r = { a0, a1, temaDepois: sel.value, bloqueados, regra: !document.getElementById('av-regra').classList.contains('oculto') && /Lei 9\.504\/1997, art\. 73, VI, b/.test(document.getElementById('av-regra').innerText), dois0, dois1: /dois níveis/.test(document.getElementById('av-aprov').innerText), previa: document.getElementById('pv-titulo').textContent };
+        sw.click(); chk.click();
+        return r;
+      });
+      if (r.a0 === r.a1) falhas.push(`alcance estimado não mudou ao marcar um bairro (${r.a0})`);
+      if (r.bloqueados.join() !== 'Obras no bairro,Participação') falhas.push(`modo eleitoral bloqueou: ${r.bloqueados.join(', ')}`);
+      if (r.temaDepois !== 'Defesa Civil') falhas.push(`modo eleitoral não trocou o tema bloqueado (ficou "${r.temaDepois}")`);
+      if (!r.regra) falhas.push('modo eleitoral sem a regra da Lei 9.504/1997, art. 73, VI, b');
+      if (r.dois0 || !r.dois1) falhas.push('aprovação em dois níveis deveria aparecer só na Defesa Civil');
+      if (!r.previa) falhas.push('prévia do aviso vazia');
+      const antes = await page.$$eval('#t-hist tbody tr', l => l.length);
+      await page.click('#av-enviar');
+      await page.waitForSelector('.modal');
+      const m = await page.evaluate(() => document.querySelector('.modal').innerText);
+      const depois = await page.$$eval('#t-hist tbody tr', l => l.length);
+      if (!/Aviso enviado \(simulação\)/.test(m) || !/Nenhuma mensagem real/.test(m)) falhas.push('envio sem a confirmação simulada');
+      if (depois !== antes + 1) falhas.push('envio não entrou no histórico');
+      await page.click('.modal [data-fechar]');
+    }
     return falhas;
   },
   async morador(page) {
+    const falhas = [];
     const robots = await page.evaluate(() => (document.querySelector('meta[name=robots]') || {}).content || '');
-    return robots === 'noindex, nofollow' ? [] : ['morador.html sem meta robots noindex, nofollow'];
+    if (robots !== 'noindex, nofollow') falhas.push('morador.html sem meta robots noindex, nofollow');
+    const hash = await page.evaluate(() => location.hash);
+    const t = await page.evaluate(() => document.getElementById('tela').innerText);
+    if (hash === '' || hash === '#/inicio') {
+      const s = await page.evaluate(() => { const a = document.querySelector('.cabeca a.sino-m'); return a ? { href: a.getAttribute('href'), n: a.querySelector('.badge-m').textContent } : null; });
+      if (!s || s.href !== '#/avisos' || !(+s.n > 0)) falhas.push(`sino de avisos ausente ou sem contador: ${JSON.stringify(s)}`);
+      const at = await page.evaluate(() => ['#/avisos', '#/oportunidades', '#/mais/servicos'].filter(h => !document.querySelector(`.atalhos a[href="${h}"]`)));
+      if (at.length) falhas.push(`início sem atalho para: ${at.join(', ')}`);
+    }
+    if (hash === '#/avisos') {
+      const n0 = await page.$$eval('.aviso-m:not(.lido)', l => l.length);
+      if (n0 < 10) falhas.push(`avisos não lidos: ${n0}, esperado 10 ou mais`);
+      ['Alerta de chuva forte', 'Rio Tietê', 'PPIPA', 'Lembrete de consulta', 'intenção de matrícula', 'Recapeamento na sua rua amanhã', 'Você pediu, a prefeitura fez', 'Emprega+', 'LDO', 'Jornal Oficial'].forEach(x => { if (!t.includes(x)) falhas.push(`avisos sem "${x}"`); });
+      await page.click('.aviso-m:not(.lido)');
+      const n1 = await page.$$eval('.aviso-m:not(.lido)', l => l.length);
+      if (n1 !== n0 - 1) falhas.push(`marcar como lido não funcionou (${n0} para ${n1})`);
+    }
+    if (hash === '#/avisos/preferencias') {
+      const dc = await page.evaluate(() => { const i = document.querySelector('input[name="pref-dc"]'); return i ? i.checked && i.disabled : false; });
+      if (!dc) falhas.push('Defesa Civil não está sempre ligado e desabilitado');
+      const canais = await page.$$eval('input[name="pref-canal"]', l => l.map(i => i.value).join());
+      if (canais !== 'app,whatsapp,sms,email') falhas.push(`canais das preferências: ${canais}`);
+      if (!/LGPD/.test(t) || !await page.$('#descadastrar')) falhas.push('preferências sem LGPD ou sem link de descadastro');
+    }
+    if (hash === '#/oportunidades' && !['Emprega+', 'Concursos', 'Cursos EAD', 'Chamamentos culturais'].every(x => t.includes(x))) falhas.push('oportunidades sem vagas, concursos, cursos ou chamamentos');
+    if (hash === '#/oportunidades/empresas' && !/ME\/EPP/.test(t)) falhas.push('licitações para empresas sem selo ME/EPP');
+    if (hash === '#/mais/servicos') {
+      const s = await page.$$eval('.servico-m', l => l.map(x => x.querySelector('b').textContent));
+      if (s.join() !== 'App Saúde Barueri,OUV Barueri,Aprova Digital,Barueri sem Papel,App Pais e Alunos,Emprega+ Barueri,Benfácil') falhas.push(`serviços da cidade: ${s.join(', ')}`);
+      if ((t.match(/integrado ao Barueri Digital/g) || []).length !== 7) falhas.push('serviços sem o selo "integrado ao Barueri Digital"');
+    }
+    if (hash === '#/mais/transparencia' && (!t.includes('R$ 343,1 milhões') || t.includes('227,3'))) falhas.push('transparência sem a dívida ativa de R$ 343,1 milhões');
+    return falhas;
   }
 };
 
@@ -222,7 +325,7 @@ async function main() {
     }
 
     console.log(`\n== ${larg.nome}: rotas abertas direto pela URL`);
-    const diretas = ROTAS_GESTOR.map(r => ['gestor.html#/' + r, r]).concat([['gestor.html#/drones/tributos', 'drones'], ['index.html', null], ['morador.html', null], ['morador.html#/pedidos', null], ['morador.html#/mais/mapa', null], ['morador.html#/mais/educacao', null]]);
+    const diretas = ROTAS_GESTOR.map(r => ['gestor.html#/' + r, r]).concat([['gestor.html#/drones/tributos', 'drones'], ['index.html', null]], ROTAS_MORADOR.map(h => ['morador.html' + h, null]));
     for (const [url, rota] of diretas) {
       const page = await ctx.newPage();
       const erros = vigiar(page);
@@ -258,7 +361,9 @@ async function main() {
     await page.click('.lateral a[href="morador.html"]');
     await page.waitForURL(/morador\.html/);
     await verificar(page, erros, 'menu: gestor > App do morador');
-    for (const [seletor, nome] of [['.aba[data-aba="pedidos"]', 'Pedidos'], ['.aba[data-aba="mais"]', 'Mais'], ['a.lista-item[href="#/mais/mapa"]', 'Mais > Mapa de serviços'], ['a.voltar', 'voltar'], ['a.lista-item[href="#/mais/educacao"]', 'Mais > Educação'], ['.aba[data-aba="inicio"]', 'Início']]) {
+    for (const [seletor, nome] of [['.aba[data-aba="pedidos"]', 'Pedidos'], ['.aba[data-aba="mais"]', 'Mais'], ['a.lista-item[href="#/mais/mapa"]', 'Mais > Mapa de serviços'], ['a.voltar', 'voltar'], ['a.lista-item[href="#/mais/educacao"]', 'Mais > Educação'], ['.aba[data-aba="inicio"]', 'Início'],
+      ['.cabeca a.sino-m', 'sino > Avisos'], ['a[href="#/avisos/preferencias"]', 'Avisos > Preferências'], ['.aba[data-aba="mais"]', 'Mais'], ['a.lista-item[href="#/oportunidades"]', 'Mais > Oportunidades'],
+      ['.abas-m a[href="#/oportunidades/empresas"]', 'Oportunidades > Para empresas'], ['a.voltar', 'voltar'], ['a.lista-item[href="#/mais/servicos"]', 'Mais > Serviços da cidade'], ['.aba[data-aba="inicio"]', 'Início']]) {
       await page.click(seletor);
       await page.waitForTimeout(250);
       await verificar(page, erros, `menu: morador > ${nome}`);

@@ -60,18 +60,51 @@ if (D) {
   ok(['iptu2026', 'ouvidoria2025', 'areaKm2'].every(k => !!D.reais[k].fonte), 'números reais novos têm fonte');
   const somaAno = (c, k) => Math.round(S.retorno.cenarios[c][k].reduce((a, v) => a + v, 0) * 10) / 10;
   ok(somaAno('conservador', 'retorno') === 185.2 && somaAno('meta', 'retorno') === 394.2 && somaAno('conservador', 'investimento') === 63.5 && somaAno('meta', 'investimento') === 40.5, 'retorno e investimento em 5 anos conferem com os cartões');
+
+  // dívida ativa 2025 (DCA 2025, Siconfi) no lugar do saldo 2024
+  const DA = D.reais.dividaAtiva2025;
+  ok(!D.reais.dividaAtiva2024, 'dívida ativa 2024 (R$ 227,3 mi) removida dos dados');
+  ok(DA && DA.bruto === 343083000 && DA.provisaoPerdas === 219916003.30 && DA.liquido === 123166671.00 && DA.fonte === 'DCA 2025, Siconfi (Tesouro Nacional)', 'dívida ativa 2025: bruto 343.083.000, provisão 219.916.003,30, líquido 123.166.671,00, fonte DCA 2025');
+  ok(DA && Math.abs(DA.tributaria + DA.naoTributaria - DA.bruto) < 1000, 'tributária + não tributária somam o bruto (aprox. R$ 343,1 mi)');
+  // o que a prefeitura já oferece
+  const EX = D.reais.existentes || [];
+  ok(EX.length === 13, `13 itens em existentes (encontrados: ${EX.length})`);
+  ok(EX.every(e => e.nome && e.faz && e.fonte && e.acrescenta), 'cada item de existentes tem nome, o que faz, fonte e o que o Barueri Digital acrescenta');
+  const servicos = [].concat(...EX.map(e => e.servicos || [])).map(s => s.nome);
+  ok(['App Saúde Barueri', 'OUV Barueri', 'Aprova Digital', 'Barueri sem Papel', 'App Pais e Alunos', 'Emprega+ Barueri', 'Benfácil'].every(n => servicos.includes(n)), 'serviços do morador: App Saúde, OUV, Aprova Digital, Barueri sem Papel, Pais e Alunos, Emprega+ e Benfácil');
+  // editais reais
+  const ER = D.reais.editaisReais || [];
+  ok(ER.length === 3 && ER.every(e => e.fonte && e.titulo && e.orgao), '3 editais reais, cada um com fonte');
+  ok(ER[0] && ER[0].elegivel && ER[0].valor === 50000000 && ER[0].prazo === '2026-12-04' && ER[0].fonte === 'Ministério das Cidades, notícia MCID n. 2433', 'PPP de iluminação: até R$ 50 mi, Barueri elegível, janela até 4/12/2026');
+  // simulados dos módulos novos
+  ok(S.juridico && S.juridico.funil.length === 5 && S.juridico.funil[0].valor === DA.bruto && S.juridico.funil.every((f, i, l) => !i || (f.qtd < l[i - 1].qtd && f.valor < l[i - 1].valor)), 'funil da cobrança com 5 etapas decrescentes, partindo do estoque bruto real');
+  ok(S.juridico.extincao.every(x => x.valorAjuizamento < 10000 && x.mesesParado > 12 && ['protestar', 'propor acordo', 'desistir'].includes(x.acao)), 'execuções com perfil de extinção: abaixo de R$ 10 mil e mais de 1 ano paradas (Res. CNJ 547)');
+  ok(S.juridico.normas.some(n => /LC 214\/2025/.test(n.titulo) && /IBS/.test(n.titulo)), 'monitor de leis inclui a LC 214/2025 e o Comitê Gestor do IBS');
+  ok(['RREO', 'RGF', 'DCA', 'Audesp', 'SIOPS', 'SIOPE', 'CAUC'].every(k => S.editais.prazos.some(p => (p.obrigacao + ' ' + p.sistema).includes(k))), 'prazos que não podem falhar: RREO, RGF, DCA, Audesp, SIOPS, SIOPE e CAUC');
+  ok(S.comunicacao.temas.length === 9 && S.comunicacao.temas.filter(t => t.divulgacao).map(t => t.tema).join() === 'Obras no bairro,Participação', '9 temas de aviso; modo eleitoral bloqueia Obras no bairro e Participação');
+  ok(S.comunicacao.cadastrados.every(c => nomesBairros.has(c.bairro)) && S.comunicacao.cadastrados.length === D.bairros.length, 'cadastrados para avisos em todos os bairros');
+  ok(S.avisosMorador.length >= 10 && S.avisosMorador.every(a => S.comunicacao.temas.some(t => t.tema === a.tema)), `avisos do morador com temas válidos (${S.avisosMorador.length})`);
+  ok(S.oportunidades.licitacoes.every(l => /ME\/EPP|desempate/.test(l.mepp)), 'licitações para empresas com selo ME/EPP');
 }
 
-// 2b. Os 14 módulos do centro de comando (gestor.js) e da capa (index.html)
+// 2b. Os 17 módulos do centro de comando (gestor.js) e da capa (index.html)
 console.log('Módulos');
-const MODULOS = ['visao', 'retorno', 'drones', 'demandas', 'agilidade', 'receita', 'transito', 'escolas', 'saude', 'licitacoes', 'contratos', 'mapa', 'indicadores', 'atendimento'];
+const MODULOS = ['visao', 'retorno', 'drones', 'demandas', 'agilidade', 'receita', 'transito', 'escolas', 'saude', 'licitacoes', 'contratos', 'mapa', 'indicadores', 'atendimento', 'juridico', 'editais', 'comunicacao'];
 const gestorJs = fs.readFileSync(path.join(RAIZ, 'assets/gestor.js'), 'utf8');
 const idsGestor = (gestorJs.match(/const MODULOS = \[([\s\S]*?)\n  \];/) || ['', ''])[1].match(/id: '([a-z]+)'/g) || [];
-ok(JSON.stringify(idsGestor.map(s => s.slice(5, -1))) === JSON.stringify(MODULOS), `14 módulos no gestor, na ordem (encontrados: ${idsGestor.length})`);
+ok(JSON.stringify(idsGestor.map(s => s.slice(5, -1))) === JSON.stringify(MODULOS), `17 módulos no gestor, na ordem (encontrados: ${idsGestor.length})`);
 ok(MODULOS.every(id => new RegExp('M\\.' + id + ' = function').test(gestorJs)), 'cada módulo tem a sua função de tela');
 const indexHtml = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
-ok(MODULOS.every(id => indexHtml.includes(`['${id}',`)), 'os 14 módulos aparecem na grade da capa');
-ok(indexHtml.includes('14 módulos, uma só plataforma'), 'capa anuncia 14 módulos');
+ok(MODULOS.every(id => indexHtml.includes(`['${id}',`)), 'os 17 módulos aparecem na grade da capa');
+ok(indexHtml.includes('17 módulos, uma só plataforma') && !/14 módulos/.test(indexHtml), 'capa anuncia 17 módulos');
+ok(['Barueri não começa do zero', 'O desafio não é começar. É juntar.', '4 apps, 8 ou mais portais, 3 canais de aviso: 1 entrada', 'Jurídico, editais e avisos integrados'].every(t => indexHtml.includes(t)), 'capa com "Barueri não começa do zero", a frase do desafio e o número de entradas');
+ok(['juridico', 'editais', 'comunicacao'].every(r => indexHtml.includes(`href="gestor.html#/${r}"`)), 'capa com cartões para #/juridico, #/editais e #/comunicacao');
+const moradorJs = fs.readFileSync(path.join(RAIZ, 'assets/morador.js'), 'utf8');
+ok(['telas.avisos = function', 'telas.oportunidades = function', 'subtelas.servicos = function', 'href="#/avisos"'].every(t => moradorJs.includes(t)), 'morador com sino, Avisos, Oportunidades e Serviços da cidade');
+const readme = fs.readFileSync(path.join(RAIZ, 'README.md'), 'utf8');
+ok(['#/juridico', '#/editais', '#/comunicacao', '#/avisos', '#/oportunidades', '#/mais/servicos'].every(r => readme.includes(r)), 'README lista as rotas novas');
+// o valor antigo da dívida ativa não aparece mais em nenhuma tela
+ok(![gestorJs, moradorJs, indexHtml].some(t => t.includes('227,3') || t.includes('dividaAtiva2024')), 'nenhuma tela usa a dívida ativa de 2024 (R$ 227,3 mi)');
 
 // 2c. Indexação: só a capa aparece em busca
 console.log('Indexação');

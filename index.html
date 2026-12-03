@@ -92,6 +92,35 @@
     .faixa .ic { width: 36px; height: 36px; padding: 8px; border-radius: 10px; background: var(--marinho); color: #fff; }
     .faixa b { font-size: 18px; display: block; }
     .faixa span.t { font-size: 12.5px; color: var(--texto-2); }
+    .juntar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; max-width: 640px; }
+    .juntar div { background: #fff; border-radius: 14px; box-shadow: var(--sombra); padding: 14px; text-align: center; position: relative; }
+    .juntar b { display: block; font-size: 32px; font-weight: 800; letter-spacing: -.03em; color: var(--marinho); line-height: 1.1; }
+    .juntar span { font-size: 13px; color: var(--texto-2); }
+    .juntar .uma { background: var(--verde); }
+    .juntar .uma b, .juntar .uma span { color: #fff; }
+    .juntar-frase { font-weight: 700; color: var(--marinho); margin: 12px 0 22px; }
+    .tabela-exist { background: #fff; border-radius: var(--raio); box-shadow: var(--sombra); }
+    .tabela-exist table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+    .tabela-exist th { text-align: left; background: var(--marinho); color: #fff; font-weight: 600; padding: 12px 16px; }
+    .tabela-exist th:first-child { border-radius: var(--raio) 0 0 0; width: 58%; }
+    .tabela-exist th:last-child { border-radius: 0 var(--raio) 0 0; background: #047857; }
+    .tabela-exist td { padding: 12px 16px; border-bottom: 1px solid #F1F5F9; vertical-align: top; }
+    .tabela-exist tr:last-child td { border-bottom: 0; }
+    .exist-nome { display: flex; gap: 12px; align-items: flex-start; }
+    .exist-nome > .ic { width: 36px; height: 36px; padding: 8px; border-radius: 10px; background: #EFF6FF; color: var(--azul); }
+    .exist-nome b { display: block; }
+    .exist-nome span { color: var(--texto-2); font-size: 13px; }
+    .acrescenta { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; color: #047857; }
+    .acrescenta .ic { margin-top: 2px; }
+    @media (max-width: 760px) {
+      .juntar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tabela-exist thead { display: none; }
+      .tabela-exist table, .tabela-exist tbody, .tabela-exist tr, .tabela-exist td { display: block; width: 100%; }
+      .tabela-exist tr { border-bottom: 1px solid var(--borda); padding: 6px 0; }
+      .tabela-exist td { border: 0; padding: 8px 14px; }
+      .tabela-exist td::before { content: attr(data-rot); display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-3); margin-bottom: 4px; }
+      .exist-nome .selo { white-space: normal; }
+    }
     .investe { padding-top: 46px; }
     .investe-in { background: linear-gradient(120deg, #ECFDF5, #EFF6FF); border: 1px solid #C7D2FE; border-radius: 20px; padding: 32px; }
     .investe-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
@@ -172,8 +201,23 @@
     <div class="grade g4" id="numeros"></div>
   </section>
 
+  <section class="secao" id="existentes" aria-labelledby="existentes-titulo">
+    <h2 id="existentes-titulo">Barueri não começa do zero</h2>
+    <p class="sub">A prefeitura já tem apps, portais e canais que funcionam. <strong>O desafio não é começar. É juntar.</strong></p>
+    <div class="juntar" aria-label="Hoje: 4 apps, 8 ou mais portais, 3 canais de aviso. Com o Barueri Digital: 1 entrada">
+      <div><b>4</b><span>apps</span></div><div><b>8+</b><span>portais</span></div><div><b>3</b><span>canais de aviso</span></div><div class="uma"><b>1</b><span>entrada</span></div>
+    </div>
+    <p class="juntar-frase">4 apps, 8 ou mais portais, 3 canais de aviso: 1 entrada</p>
+    <div class="tabela-exist">
+      <table>
+        <thead><tr><th scope="col">O que já existe</th><th scope="col">O que o Barueri Digital acrescenta</th></tr></thead>
+        <tbody id="tabela-existentes"></tbody>
+      </table>
+    </div>
+  </section>
+
   <section class="secao" id="modulos">
-    <h2>14 módulos, uma só plataforma</h2>
+    <h2>17 módulos, uma só plataforma</h2>
     <p class="sub">Cada módulo tem a visão do morador e a visão do gestor, com os mesmos dados na mesma base. Clique para abrir no centro de comando.</p>
     <div class="grade g5" id="grade-modulos"></div>
     <div class="integra">
@@ -182,6 +226,16 @@
       <p class="peq mut">No protótipo, são reais os números oficiais marcados com o selo fonte oficial e o mapa da cidade. Filas, pedidos, alertas, contratos e os demais dados marcados como simulado são ilustrativos.</p>
     </div>
     <div class="faixa" id="faixa"></div>
+  </section>
+
+  <section class="secao" id="integrados" aria-labelledby="integrados-titulo">
+    <h2 id="integrados-titulo">Jurídico, editais e avisos integrados</h2>
+    <p class="sub">A mesma base de dados serve a Procuradoria, a captação de recursos e a comunicação com o morador.</p>
+    <div class="grade g3">
+      <a class="cartao modulo" href="gestor.html#/juridico"><span data-i="livro"></span><h3>Jurídico integrado</h3><p>Dívida ativa de R$ 343,1 mi no formato do STF, prazos do Domicílio Judicial Eletrônico, TCE-SP e pareceres.</p><span class="lados">Gestor</span></a>
+      <a class="cartao modulo" href="gestor.html#/editais"><span data-i="radar"></span><h3>Editais e oportunidades</h3><p>Radar de captação com a PPP de iluminação e cidades inteligentes, Novo PAC e FEHIDRO, e prazos que não podem falhar.</p><span class="lados">Gestor</span></a>
+      <a class="cartao modulo" href="gestor.html#/comunicacao"><span data-i="mensagem"></span><h3>Central de avisos</h3><p>Avisos por bairro, tema e canal, com aprovação em dois níveis para a Defesa Civil e modo eleitoral.</p><span class="lados">Morador e gestor</span></a>
+    </div>
   </section>
 
   <section class="secao investe" aria-labelledby="investe-titulo">
@@ -249,10 +303,19 @@
         ['contratos', 'balanca', 'Contratos e Jurídico', 'Vencimentos, aditivos, garantias e prazos.', 'Gestor'],
         ['mapa', 'mapa', 'Mapa de serviços', 'UBS, escolas, Wi&#8209;Fi, câmeras e pedidos.', 'Morador e gestor'],
         ['indicadores', 'alvo', 'Indicadores', 'ODS e Connected Smart Cities com metas.', 'Gestor'],
-        ['atendimento', 'megafone', 'Atendimento ao cidadão', 'Zeladoria 156 digital, SLA e satisfação.', 'Morador e gestor']
+        ['atendimento', 'megafone', 'Atendimento ao cidadão', 'Zeladoria 156 digital, SLA e satisfação.', 'Morador e gestor'],
+        ['juridico', 'livro', 'Jurídico integrado', 'Dívida ativa no formato do STF, prazos e pareceres.', 'Gestor'],
+        ['editais', 'radar', 'Editais e oportunidades', 'Captação de recursos, licitações e prazos legais.', 'Gestor'],
+        ['comunicacao', 'mensagem', 'Central de avisos', 'Avisos por bairro, tema e perfil, com modo eleitoral.', 'Morador e gestor']
       ];
       document.getElementById('grade-modulos').innerHTML = mods.map(function (m) {
         return '<a class="cartao modulo" href="gestor.html#/' + m[0] + '">' + BD.icone(m[1]) + '<h3>' + m[2] + '</h3><p>' + m[3] + '</p><span class="lados">' + m[4] + '</span></a>';
+      }).join('');
+
+      // o que a prefeitura já oferece x o que o Barueri Digital acrescenta
+      document.getElementById('tabela-existentes').innerHTML = R.existentes.map(function (e) {
+        return '<tr><td data-rot="O que já existe"><div class="exist-nome">' + BD.icone(e.icone) + '<div><b>' + BD.esc(e.nome) + '</b><span>' + BD.esc(e.faz) + '</span> ' + BD.seloReal(e.fonte) + '</div></div></td>' +
+          '<td data-rot="O que o Barueri Digital acrescenta"><span class="acrescenta">' + BD.icone('seta', '', 16) + BD.esc(e.acrescenta) + '</span></td></tr>';
       }).join('');
 
       // investimento e retorno: os mesmos números do módulo #/retorno (BD.resumoRetorno)

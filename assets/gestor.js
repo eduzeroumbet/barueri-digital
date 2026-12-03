@@ -23,7 +23,10 @@
     { id: 'contratos', nome: 'Contratos e Jurídico', icone: 'balanca', desc: 'Vigências, aditivos, garantias e prazos processuais' },
     { id: 'mapa', nome: 'Mapa de serviços', icone: 'mapa', desc: 'Equipamentos públicos e pedidos abertos em camadas' },
     { id: 'indicadores', nome: 'Indicadores', icone: 'alvo', desc: 'Connected Smart Cities e ODS com metas' },
-    { id: 'atendimento', nome: 'Atendimento ao cidadão', icone: 'megafone', desc: 'Pedidos, SLA, satisfação e ranking de secretarias' }
+    { id: 'atendimento', nome: 'Atendimento ao cidadão', icone: 'megafone', desc: 'Pedidos, SLA, satisfação e ranking de secretarias' },
+    { id: 'juridico', nome: 'Jurídico integrado', icone: 'livro', desc: 'Dívida ativa no formato do STF, prazos, TCE-SP e pareceres' },
+    { id: 'editais', nome: 'Editais e oportunidades', icone: 'radar', desc: 'Radar de captação de recursos, licitações e prazos legais' },
+    { id: 'comunicacao', nome: 'Central de avisos', icone: 'mensagem', desc: 'Avisos por bairro, tema e perfil, com modo eleitoral' }
   ];
 
   // ---------- estado ao vivo ----------
@@ -135,6 +138,7 @@
     const porB = {};
     abertasHoje.forEach(d => { porB[d.bairro] = (porB[d.bairro] || 0) + 1; });
     const topoB = Object.keys(porB).sort((a, b) => porB[b] - porB[a])[0];
+    const ppp = R.editaisReais[0];
     depois(() => {
       const mapa = mapaEm('mapa-geral');
       if (mapa) {
@@ -185,6 +189,9 @@
         <a class="cartao atalho-mod" href="#/drones">${I('drone', 'g')}<div><span class="rot">Drones agora nas ${bases.length} bases</span><b>${resumoBases(bases)}</b><span class="det">${bases.length} bases automáticas cobrindo toda a cidade ${sim()}</span></div>${I('seta')}</a>
         <a class="cartao atalho-mod" href="#/demandas">${I('pino', 'g')}<div><span class="rot">Mapa de demandas, todos os canais</span><b>${BD.num(abertasHoje.length)} novas hoje na cidade${topoB ? ' · ' + esc(topoB) + ' lidera com ' + porB[topoB] : ''}</b><span class="det">Abertas hoje em todos os canais (app, 156, WhatsApp, Ouvidoria e outros). Diferente dos pedidos abertos no 156, que somam só a zeladoria acumulada. ${sim()}</span></div>${I('seta')}</a>
         <a class="cartao atalho-mod" href="#/retorno">${I('retorno', 'g')}<div><span class="rot">Retorno estimado em 5 anos</span><b>R$ ${BD.num(RR.conservador.ret)} mi a R$ ${BD.num(RR.meta.ret)} mi</b><span class="det">Investimento que se paga ${BD.seloCalc()}</span></div>${I('seta')}</a>
+        <a class="cartao atalho-mod" href="#/juridico">${I('livro', 'g')}<div><span class="rot">Jurídico integrado</span><b>Dívida ativa de ${BD.compacto(R.dividaAtiva2025.bruto)}</b><span class="det">${S.juridico.intimacoes.filter(x => x.dias <= 7).length} intimações vencem em 7 dias ${sim()}</span></div>${I('seta')}</a>
+        <a class="cartao atalho-mod" href="#/editais">${I('radar', 'g')}<div><span class="rot">Editais e oportunidades</span><b>PPP de iluminação: janela até ${BD.data(ppp.prazo).slice(0, 5)}</b><span class="det">Barueri elegível, até R$ 50 mi para estudos ${real(ppp.fonte)}</span></div>${I('seta')}</a>
+        <a class="cartao atalho-mod" href="#/comunicacao">${I('mensagem', 'g')}<div><span class="rot">Central de avisos</span><b>${BD.pct(S.comunicacao.historico[0].lidos, 0)} leram o alerta de chuva</b><span class="det">Avisos por bairro, tema e canal ${sim()}</span></div>${I('seta')}</a>
       </div>
       <div class="grade g21">
         <div class="cartao">${topoCartao('Mapa geral da cidade', 'mapa', sim())}<div id="cam-geral"></div><div id="mapa-geral" class="mapa" style="height:420px" role="region" aria-label="Mapa de serviços de Barueri"></div></div>
@@ -667,7 +674,7 @@
 
   // ===== b. Receita e Tributos =====
   M.receita = function (m) {
-    const ex = R.execucao2025;
+    const ex = R.execucao2025, DA = R.dividaAtiva2025;
     const iptu = ex.itens[1];
     const gap = iptu.previsto - iptu.realizado;
     const im = S.imoveis;
@@ -716,7 +723,7 @@
       $('#auto-regua').addEventListener('change', e => BD.toast(e.target.checked ? 'Régua automática ativada' : 'Régua automática pausada'));
       const sl = $('#sl-divida');
       const calc = () => {
-        const p = +sl.value, v = R.dividaAtiva2024.valor * p / 100;
+        const p = +sl.value, v = R.dividaAtiva2025.bruto * p / 100;
         $('#sl-pct').textContent = p + '%';
         $('#sim-valor').textContent = BD.compacto(v);
         $('#sim-iptu').textContent = BD.pct(v / iptu.previsto * 100, 0);
@@ -752,7 +759,7 @@
       <div class="cartao destaque" style="margin-bottom:16px">${I('alerta', 'g')}<div style="flex:1"><h3>IPTU realizou ${BD.pct(iptu.pct)} do previsto: R$ ${BD.num(Math.floor(gap / 1e6))} milhões abaixo da meta em 2025</h3><p class="mut" style="margin:0">Previsto ${BD.brl(iptu.previsto, false)}, realizado ${BD.brl(iptu.realizado, false)}. ISS, ITBI e IRRF ficaram próximos ou acima da meta.</p></div>${real(ex.fonte)}</div>
       <div class="kpis">
         ${kpi({ icone: 'moeda', rot: 'Receita de impostos realizada 2025', val: BD.compacto(ex.receitaImpostosRealizada), det: 'ISS respondeu por ' + BD.pct(ex.itens[0].realizado / ex.receitaImpostosRealizada * 100, 0), cor: 'verde', selo: real(ex.fonte) })}
-        ${kpi({ icone: 'documento', rot: 'Dívida ativa (saldo 2024)', val: 'R$ 227,3 mi', det: 'A confirmar no balanço', cor: 'vermelho', selo: real(R.dividaAtiva2024.fonte) })}
+        ${kpi({ icone: 'documento', rot: 'Dívida ativa (31/12/2025)', val: BD.compacto(DA.bruto), det: 'Estoque bruto; líquido de provisão: ' + BD.compacto(DA.liquido), cor: 'vermelho', selo: real(DA.fonte) })}
         ${kpi({ icone: 'alvo', rot: 'Receita tributária prevista 2026', val: BD.compacto(R.receitaTributaria2026.valor), det: 'LOA de ' + BD.compacto(R.orcamento2026.valor), selo: real(R.receitaTributaria2026.fonte) })}
         ${kpi({ icone: 'camada', rot: 'Divergências cadastrais detectadas', val: divs.length, det: BD.brl(soma(divs, x => x.iptuAdicional), false) + ' por ano em IPTU adicional', cor: 'ambar' })}
       </div>
@@ -772,15 +779,15 @@
           <label class="interruptor" style="margin-bottom:14px"><input type="checkbox" id="auto-regua" checked> Automação ativa</label>
           <div class="regua">${etapas.map(e => `<div class="passo">${I(e[1])}<b>${e[0]}</b><span>${e[2]}</span><span>${e[3]}</span><em>${BD.num(e[4])} imóveis</em></div>`).join('')}</div>
         </div>
-        <div class="cartao">${topoCartao('Simulador de recuperação da dívida ativa', 'tendencia', real(R.dividaAtiva2024.fonte) + sim())}
-          <div class="linha entre"><label for="sl-divida" class="peq forte">Se recuperarmos <span id="sl-pct" class="num">15%</span> da dívida ativa de R$ 227,3 mi</label></div>
+        <div class="cartao">${topoCartao('Simulador de recuperação da dívida ativa', 'tendencia', real(DA.fonte) + sim())}
+          <div class="linha entre"><label for="sl-divida" class="peq forte">Se recuperarmos <span id="sl-pct" class="num">15%</span> da dívida ativa de ${BD.compacto(DA.bruto)} (estoque bruto)</label></div>
           <input type="range" id="sl-divida" min="0" max="60" value="15" aria-label="Percentual de recuperação da dívida ativa">
           <div class="simulador-res">
             <div><b id="sim-valor"></b><span>recuperados para o caixa</span></div>
             <div><b id="sim-iptu"></b><span>da meta de IPTU 2025</span></div>
             <div><b id="sim-gap"></b><span>o déficit do IPTU em 2025</span></div>
           </div>
-          <p class="peq mut" style="margin:10px 0 0">Base real: saldo de dívida ativa 2024. Percentuais de recuperação são hipóteses.</p>
+          <p class="peq mut" style="margin:10px 0 0">Base real: estoque bruto da dívida ativa em 31/12/2025 (DCA 2025). Percentuais de recuperação são hipóteses. <a href="#/juridico">Ver Jurídico integrado</a></p>
         </div>
       </div>
 
@@ -1217,6 +1224,268 @@
       <div class="cartao">${topoCartao('Últimos pedidos recebidos', 'sino', '<span class="ao-vivo">ao vivo</span>' + sim())}<div class="feed" id="feed-atend" aria-live="polite"></div></div>`;
   };
 
+  // ---------- prazos: utilidades dos módulos jurídico e editais ----------
+  const HOJE_G = new Date(DADOS.geradoEm + 'T12:00');
+  const MES_C = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  const diasAte = iso => Math.round((new Date(iso + 'T12:00') - HOJE_G) / 864e5);
+  const isoMais = n => { const d = new Date(HOJE_G); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const diaBox = iso => { const d = new Date(iso + 'T12:00'); return `<div class="data-box"><b>${d.getDate()}</b><span>${MES_C[d.getMonth()]}</span></div>`; };
+  const pilPrazo = n => n < 0 ? '<span class="pilula neutro">encerrado</span>' : `<span class="pilula ${n <= 3 ? 'critico' : n <= 10 ? 'alerta' : 'neutro'}">${n === 0 ? 'hoje' : n + (n === 1 ? ' dia' : ' dias')}</span>`;
+
+  // ===== Jurídico integrado =====
+  M.juridico = function (m) {
+    const DA = R.dividaAtiva2025, J = S.juridico, fonteDA = real(DA.fonte);
+    const CLS_ACAO = { protestar: 'alerta', 'propor acordo': 'info', desistir: 'neutro' };
+    const CORES_F = ['#0B2545', '#1D4ED8', '#10B981', '#F59E0B', '#B91C1C'];
+    const maxQ = J.funil[0].qtd;
+    // pareceres jurídicos da fase interna (Lei 14.133, art. 53) das licitações em planejamento ou edital
+    const pareceres = S.licitacoes.filter(l => l.fase === 'planejamento' || l.fase === 'edital').slice(0, 5).map((l, i) => ({ l, prazo: isoMais([1, 3, 4, 7, 10][i]) }));
+    const ext = J.extincao, somaExt = soma(ext, x => x.valorAjuizamento);
+    let tab;
+    depois(() => {
+      tab = BD.tabela($('#t-ext'), {
+        dados: ext, placeholder: 'Buscar processo, tributo ou procurador', altura: 400, ordem: { col: 4, dir: -1 },
+        colunas: [
+          { chave: 'numero', titulo: 'Processo', fmt: v => `<span class="num peq forte">${v}</span>` },
+          { chave: 'tributo', titulo: 'Crédito' },
+          { chave: 'valorAjuizamento', titulo: 'Valor no ajuizamento', dir: true, fmt: v => BD.brl(v) },
+          { chave: 'motivo', titulo: 'Situação' },
+          { chave: 'mesesParado', titulo: 'Sem citação ou bens', dir: true, fmt: v => v + ' meses' },
+          { chave: 'acao', titulo: 'Ação sugerida', ordenar: r => ['protestar', 'propor acordo', 'desistir'].indexOf(r.acao), fmt: v => `<span class="pilula ${CLS_ACAO[v]}">${v}</span>` },
+          { chave: 'procurador', titulo: 'Procurador' },
+          { chave: 'numero', titulo: 'Ação', ordenar: () => 0, fmt: (v, r) => r.aplicada ? '<span class="pilula ok">enviado ao procurador</span>' : `<button class="btn peq sec" data-aplicar="${v}">Encaminhar</button>` }
+        ],
+        filtros: [
+          { rotulo: 'Ação sugerida', opcoes: ['protestar', 'propor acordo', 'desistir'], teste: (r, v) => r.acao === v },
+          { rotulo: 'Situação', opcoes: ['sem citação', 'citado, sem bens penhoráveis'], teste: (r, v) => r.motivo === v }
+        ]
+      });
+      $('#t-ext').addEventListener('click', e => {
+        const b = e.target.closest('[data-aplicar]'); if (!b) return;
+        const x = ext.find(r => r.numero === b.dataset.aplicar);
+        x.aplicada = true; tab.atualizar(ext);
+        BD.toast(`Sugestão "${x.acao}" encaminhada a ${x.procurador} (simulação)`);
+      });
+      $('#normas').addEventListener('click', e => { const b = e.target.closest('[data-norma]'); if (b) { b.outerHTML = '<span class="pilula ok">encaminhada</span>'; BD.toast('Resumo encaminhado à secretaria afetada (simulação)'); } });
+    });
+    const itemPrazo = (iso, titulo, meta, extra) => `<div class="dia">${diaBox(iso)}<div class="txt"><b>${titulo}</b><span class="mut">${meta}</span></div>${extra || pilPrazo(diasAte(iso))}</div>`;
+    return cab(m) + `
+      <div class="kpis">
+        ${kpi({ icone: 'documento', rot: 'Dívida ativa bruta em ' + DA.data, val: BD.compacto(DA.bruto), det: `Tributária ${BD.compacto(DA.tributaria)} · não tributária ${BD.compacto(DA.naoTributaria)}`, cor: 'vermelho', selo: fonteDA })}
+        ${kpi({ icone: 'queda', rot: 'Provisão para perdas', val: BD.compacto(DA.provisaoPerdas), det: BD.pct(DA.provisaoPerdas / DA.bruto * 100, 0) + ' do estoque com baixa chance de recebimento', cor: 'ambar', selo: fonteDA })}
+        ${kpi({ icone: 'moeda', rot: 'Dívida ativa líquida', val: BD.compacto(DA.liquido), det: 'O que o balanço espera receber', cor: 'verde', selo: fonteDA })}
+        ${kpi({ icone: 'balanca', rot: 'Execuções com perfil de extinção', val: ext.length, det: BD.brl(somaExt, false) + ' somados no ajuizamento' })}
+      </div>
+      <div class="grade g2" style="margin-bottom:16px">
+        <div class="cartao">${topoCartao('Funil da cobrança no formato do STF', 'filtro', sim())}
+          <p class="peq mut" style="margin-top:-6px">Etapa 1 com o estoque bruto real ${fonteDA}; a distribuição pelas etapas é simulada.</p>
+          <div class="funil cobranca">${J.funil.map((f, i) => `<div class="etapa" style="width:${55 + f.qtd / maxQ * 45}%;background:${CORES_F[i]}"><b>${i + 1}. ${esc(f.etapa)}</b><span class="num">${BD.num(f.qtd)} CDAs · ${BD.compacto(f.valor)}</span></div>`).join('')}</div>
+        </div>
+        <div class="cartao">${topoCartao('Regras de cada etapa', 'balanca', real('STF, Tema 1.184 da repercussão geral; CNJ, Resolução 547/2024'))}
+          ${J.funil.map(f => `<div class="integracao">${I(f.icone)}<div style="flex:1"><b>${esc(f.etapa)}</b><br><span class="peq mut">${esc(f.regra)}</span></div></div>`).join('')}
+          <p class="peq mut" style="margin:6px 0 0">STF Tema 1.184: a execução fiscal de baixo valor pode ser extinta por falta de interesse de agir. Antes de ajuizar, o município tenta acordo ou solução administrativa e protesta a CDA (Resolução CNJ 547/2024).</p>
+        </div>
+      </div>
+      <div class="cartao" style="margin-bottom:16px">${topoCartao('Execuções com perfil de extinção (Res. CNJ 547)', 'martelo', sim())}
+        <p class="peq mut" style="margin-top:-6px">Abaixo de R$ 10 mil no ajuizamento e mais de 1 ano sem citação ou sem bens penhoráveis. Até R$ 1.500 a sugestão é desistir; com citação, propor acordo; sem citação, protestar a CDA.</p>
+        <div id="t-ext"></div>
+      </div>
+      <div class="grade g3" style="margin-bottom:16px">
+        <div class="cartao">${topoCartao('Intimações: Domicílio Judicial Eletrônico', 'calendario', sim())}
+          <div class="agenda">${J.intimacoes.map(x => itemPrazo(x.prazo, esc(x.assunto), `${x.processo} · ${esc(x.procurador)} · ${x.valor ? 'em risco ' + BD.compacto(x.valor) : 'sem valor em risco'}`)).join('')}</div>
+        </div>
+        <div class="cartao">${topoCartao('Apontamentos TCE-SP e Audesp', 'escudo', sim())}
+          <div class="agenda">${J.tce.map(x => itemPrazo(x.prazo, esc(x.assunto), `${x.origem} · ${esc(x.processo)}`)).join('')}</div>
+        </div>
+        <div class="cartao">${topoCartao('Pareceres de licitação (Lei 14.133, art. 53)', 'documento', sim())}
+          <div class="agenda">${pareceres.map(p => itemPrazo(p.prazo, esc(p.l.objeto), `${p.l.numero} · ${p.l.fase} · ${BD.compacto(p.l.valorEstimado)}`)).join('')}</div>
+        </div>
+      </div>
+      <div class="cartao" style="margin-bottom:16px">${topoCartao('Monitor de leis: o que saiu e quem é afetado', 'livro', sim())}
+        <p class="peq mut" style="margin-top:-6px">Leitura diária do DOU, do DOE-SP, do Jornal Oficial de Barueri e do SAPL da Câmara, com resumo e secretaria afetada.</p>
+        <div class="normas" id="normas">${J.normas.map((n, i) => `<div class="norma${/IBS/.test(n.titulo) ? ' destaque-n' : ''}"><div class="linha" style="flex-wrap:wrap;gap:6px"><span class="pilula info sem-ponto">${esc(n.fonte)}</span><span class="peq mut">${BD.data(n.data)}</span></div><b>${esc(n.titulo)}</b><p class="peq mut">${esc(n.resumo)}</p><div class="linha entre" style="flex-wrap:wrap;gap:6px"><span class="peq">Secretaria afetada: <b>${esc(n.secretaria)}</b></span><button class="btn peq sec" data-norma="${i}">Encaminhar resumo</button></div></div>`).join('')}</div>
+      </div>
+      <div class="cartao info-box">${topoCartao('Papel da plataforma', 'escudo')}
+        <p style="margin:0"><b>A representação judicial e os pareceres oficiais seguem com os procuradores municipais.</b> O painel organiza prazos, sugere a próxima ação e mostra o impacto no caixa; quem decide e assina é a Procuradoria.</p>
+      </div>`;
+  };
+
+  // ===== Editais e oportunidades =====
+  M.editais = function (m) {
+    const E = S.editais;
+    // aderência, status e responsável dos editais reais são a triagem proposta (simulada)
+    const TRIAGEM = { ppp: [96, 'documentos em montagem', 'Serviços Municipais e Fazenda'], pac: [84, 'conferir eixos no edital', 'Obras e Defesa Civil'], fehidro: [72, 'preparar ciclo 2027', 'Meio Ambiente'] };
+    const itens = R.editaisReais.map(x => Object.assign({ real: true, aderencia: TRIAGEM[x.id][0], status: TRIAGEM[x.id][1], responsavel: TRIAGEM[x.id][2] }, x))
+      .concat(E.oportunidades.map(x => Object.assign({ real: false }, x)));
+    const AREAS = itens.map(x => x.area).filter((a, i, l) => l.indexOf(a) === i);
+    const ppp = itens[0];
+    const prazos = E.prazos.map(p => Object.assign({ dias: diasAte(p.prazo) }, p));
+    const ST = { ok: ['ok', 'em dia'], alerta: ['alerta', 'atenção'], critico: ['critico', 'crítico'] };
+    const corAd = v => v >= 85 ? 'var(--verde)' : v >= 70 ? 'var(--azul)' : 'var(--ambar)';
+    const cartaoEdital = x => {
+      const d = x.prazo ? diasAte(x.prazo) : null;
+      return `<div class="edital${x.id === 'ppp' ? ' em-destaque' : ''}">
+        <div class="ed-topo"><span class="pilula info sem-ponto">${esc(x.area)}</span>${x.real ? real(x.fonte) : sim()}${x.elegivel ? '<span class="pilula ok">Barueri elegível</span>' : ''}${x.id === 'ppp' ? '<span class="pilula alerta sem-ponto">nova janela a cada 180 dias</span>' : ''}</div>
+        <h3>${esc(x.titulo)}</h3>
+        <p class="peq mut" style="margin:0 0 10px">${esc(x.orgao)}${x.requisito ? ' · ' + esc(x.requisito) : ''}</p>
+        <div class="ed-dados">
+          <div><span>Valor</span><b>${x.valorTexto ? esc(x.valorTexto) : BD.compacto(x.valor)}</b></div>
+          <div><span>Prazo</span><b>${x.prazo ? BD.data(x.prazo) + ' ' + pilPrazo(d) : esc(x.prazoTexto)}</b>${x.prazo && x.prazoTexto ? `<small>${esc(x.prazoTexto)}</small>` : ''}</div>
+          <div><span>Aderência ao plano</span>${barraMini(x.aderencia, 100, corAd(x.aderencia), x.aderencia + '%')}</div>
+          <div><span>Status</span><b>${esc(x.status)}</b></div>
+          <div><span>Responsável</span><b>${esc(x.responsavel)}</b></div>
+        </div>
+      </div>`;
+    };
+    const desenhar = () => {
+      const a = $('#f-area').value;
+      const l = itens.filter(x => !a || x.area === a);
+      $('#lista-editais').innerHTML = l.length ? l.map(cartaoEdital).join('') : '<p class="peq mut">Nenhuma oportunidade nesta área.</p>';
+      $('#cont-editais').textContent = `${l.length} de ${itens.length} oportunidades`;
+    };
+    depois(() => { $('#f-area').addEventListener('change', desenhar); desenhar(); });
+    const comValor = itens.filter(x => x.valor);
+    const maxPca = Math.max.apply(null, E.pca.map(p => p.valor));
+    return cab(m) + `
+      <div class="kpis">
+        ${kpi({ icone: 'radar', rot: 'Oportunidades no radar', val: itens.length, det: R.editaisReais.length + ' com dado público verificado' })}
+        ${kpi({ icone: 'relogio', rot: 'Prazo mais próximo', val: pilPrazo(diasAte(ppp.prazo)).replace(/<[^>]+>/g, ''), det: 'PPP de iluminação e cidades inteligentes, 1ª janela', cor: 'vermelho', selo: real(ppp.fonte) })}
+        ${kpi({ icone: 'moeda', rot: 'Valor com teto definido', val: BD.compacto(soma(comValor, x => x.valor)), det: comValor.length + ' oportunidades com valor conhecido', cor: 'verde' })}
+        ${kpi({ icone: 'calendario', rot: 'Prazos legais em 30 dias', val: prazos.filter(p => p.dias <= 30).length, det: prazos.filter(p => p.status === 'critico').length + ' crítico no CAUC', cor: 'ambar' })}
+      </div>
+      <div class="cartao info-box" style="margin-bottom:16px"><p style="margin:0">${I('alerta', '', 18)} <b>Dinheiro de editais fica fora da conta do retorno.</b> O <a href="#/retorno">Investimento e retorno</a> não soma nenhum repasse: recurso captado entra como ganho extra, só depois de aprovado e transferido.</p></div>
+      <div class="cartao" style="margin-bottom:16px">${topoCartao('Radar de captação de recursos', 'radar', real('Editais reais: Ministério das Cidades, gov.br e Comitê da Bacia do Alto Tietê') + sim())}
+        <div class="tabela-barra"><select class="entrada" id="f-area" aria-label="Área"><option value="">Área: todas</option>${AREAS.map(a => `<option>${esc(a)}</option>`).join('')}</select><span class="contagem" id="cont-editais"></span></div>
+        <div class="lista-editais" id="lista-editais"></div>
+      </div>
+      <div class="grade g2">
+        <div class="cartao">${topoCartao('Calendário do Plano de Contratações Anual 2027', 'calendario', sim())}
+          <p class="peq mut" style="margin-top:-6px">PCA em elaboração: quantas contratações e quanto em cada mês. O PCA 2026 já está publicado no Portal de Compras.</p>
+          <div class="pca">${E.pca.map(p => `<div><b>${p.mes}</b><span>${p.itens} itens</span><em class="num">${BD.compacto(p.valor)}</em><div class="barra"><span style="width:${p.valor / maxPca * 100}%"></span></div></div>`).join('')}</div>
+        </div>
+        <div class="cartao">${topoCartao('Prazos que não podem falhar', 'alerta', sim())}
+          <div class="agenda">${prazos.map(p => `<div class="dia"><span class="semaforo-st ${ST[p.status][0]}" title="${ST[p.status][1]}"></span><div class="txt"><b>${esc(p.obrigacao)}</b><span class="mut">${esc(p.sistema)} · ${esc(p.detalhe)} · até ${BD.data(p.prazo)}</span></div><span class="pilula ${ST[p.status][0]}">${ST[p.status][1]}</span></div>`).join('')}</div>
+          <p class="peq forte vermelho-t" style="margin:12px 0 0">Pendência no CAUC trava transferências voluntárias (LRF, art. 25).</p>
+        </div>
+      </div>`;
+  };
+
+  // ===== Central de avisos =====
+  M.comunicacao = function (m) {
+    const C = S.comunicacao, TEMAS = C.temas;
+    const CANAIS = [{ id: 'app', nome: 'App', cobertura: 0.58 }, { id: 'whatsapp', nome: 'WhatsApp oficial', cobertura: 0.64 }, { id: 'sms', nome: 'SMS', cobertura: 0.38 }, { id: 'email', nome: 'E-mail', cobertura: 0.45 }];
+    const MODELOS = {
+      'Defesa Civil': ['Alerta de chuva forte', 'Chuva forte nas próximas horas, com risco de alagamento perto do Rio Tietê. Evite áreas baixas. Emergência: 199.'],
+      'Trânsito': ['Faixa interditada', 'Faixa da direita da Av. Henriqueta Mendes Guerra fechada até 18h. Use a Estrada dos Romeiros.'],
+      'Tributos': ['O PPIPA termina em 31/12', 'Regularize débitos com desconto de juros e multa até 31/12/2026. Pague com Pix no app.'],
+      'Saúde': ['Vacinação no sábado', 'Vacina contra a gripe no sábado, das 8h às 17h, nas UBS do seu bairro. Leve a carteira de vacinação.'],
+      'Educação': ['Intenção de matrícula até 12/12', 'A intenção de matrícula on-line para 2027 vai até 12/12. Faça pelo app.'],
+      'Obras no bairro': ['Recapeamento na sua rua', 'Asfalto novo amanhã, das 7h às 17h. Deixe o carro fora da rua até as 7h.'],
+      'Oportunidades': ['Vagas novas no Emprega+', '214 vagas abertas nesta semana. Veja as que combinam com o seu perfil no app.'],
+      'Participação': ['Audiência pública da LDO 2028', 'Diga onde investir: consulta on-line aberta e audiência em 25/02/2027 na Câmara.'],
+      'Atos oficiais': ['Lei nova no Jornal Oficial', 'Em linguagem simples: quem for notificado terá 90 dias para consertar a calçada.']
+    };
+    const temaDe = t => TEMAS.find(x => x.tema === t);
+    const st = { tema: 'Defesa Civil', bairros: ['Centro', 'Jardim Silveira', 'Aldeia de Barueri'], canais: ['app', 'whatsapp', 'sms'], eleitoral: false };
+    const historico = C.historico.slice();
+    const totalCad = soma(C.cadastrados, b => b.moradores);
+    let tab;
+    function alcance() {
+      const base = soma(C.cadastrados.filter(b => st.bairros.indexOf(b.bairro) >= 0), b => b.moradores) * temaDe(st.tema).optin;
+      const sel = CANAIS.filter(c => st.canais.indexOf(c.id) >= 0);
+      const unicos = base * (1 - sel.reduce((a, c) => a * (1 - c.cobertura), 1));
+      return { total: Math.round(unicos), canais: sel.map(c => ({ nome: c.nome, n: Math.round(base * c.cobertura) })) };
+    }
+    function atualizar() {
+      const t = temaDe(st.tema), a = alcance(), dc = st.tema === 'Defesa Civil';
+      $('#pv-ic').innerHTML = I(t.icone);
+      $('#pv-tema').textContent = st.tema;
+      $('#pv-titulo').textContent = $('#av-titulo').value || 'Título do aviso';
+      $('#pv-texto').textContent = $('#av-texto').value || 'Texto do aviso';
+      $('#pv-bairros').textContent = st.bairros.length === DADOS.bairros.length ? 'Todos os bairros' : st.bairros.length ? st.bairros.join(', ') : 'Nenhum bairro escolhido';
+      $('#av-alcance').textContent = BD.num(a.total);
+      $('#av-alcance-det').innerHTML = a.canais.length ? a.canais.map(c => `<span>${c.nome}: <b class="num">${BD.num(c.n)}</b></span>`).join('') : '<span>Escolha ao menos um canal</span>';
+      $('#av-aprov').innerHTML = dc
+        ? `<b>Aprovação em dois níveis</b><ol><li>Coordenação da Defesa Civil confere o risco e a área</li><li>Gabinete autoriza o disparo</li></ol><span class="peq mut">Alerta de risco à vida chega a todos os cadastrados, mesmo a quem desligou outros temas.</span>`
+        : `<b>Aprovação em um nível</b><ol><li>Secretaria de Comunicação revisa texto e público</li></ol>`;
+      $('#av-enviar').disabled = !st.bairros.length || !st.canais.length;
+    }
+    function aplicarEleitoral() {
+      $('#av-regra').classList.toggle('oculto', !st.eleitoral);
+      $$('#av-tema option').forEach(o => { const t = temaDe(o.value); o.disabled = st.eleitoral && t.divulgacao; o.textContent = t.tema + (o.disabled ? ' (bloqueado no período eleitoral)' : ''); });
+      if (st.eleitoral && temaDe(st.tema).divulgacao) { st.tema = 'Defesa Civil'; $('#av-tema').value = st.tema; preencherModelo(); BD.toast('Tema de divulgação bloqueado no modo eleitoral'); }
+    }
+    function preencherModelo() { $('#av-titulo').value = MODELOS[st.tema][0]; $('#av-texto').value = MODELOS[st.tema][1]; }
+    depois(() => {
+      preencherModelo();
+      $('#av-tema').addEventListener('change', e => { st.tema = e.target.value; preencherModelo(); atualizar(); });
+      ['#av-titulo', '#av-texto'].forEach(s => $(s).addEventListener('input', atualizar));
+      $('#av-bairros').addEventListener('change', () => { st.bairros = $$('#av-bairros input:checked').map(i => i.value); atualizar(); });
+      $('#av-canais').addEventListener('change', () => { st.canais = $$('#av-canais input:checked').map(i => i.value); atualizar(); });
+      $$('[data-todos]').forEach(b => b.addEventListener('click', () => { const on = b.dataset.todos === '1'; $$('#av-bairros input').forEach(i => { i.checked = on; }); st.bairros = on ? DADOS.bairros.map(x => x.nome) : []; atualizar(); }));
+      $('#av-eleitoral').addEventListener('change', e => { st.eleitoral = e.target.checked; aplicarEleitoral(); atualizar(); });
+      $('#av-enviar').addEventListener('click', () => {
+        const a = alcance(), dc = st.tema === 'Defesa Civil', titulo = $('#av-titulo').value || MODELOS[st.tema][0];
+        const agora = new Date();
+        historico.unshift({ quando: BD.data(isoMais(0)).slice(0, 5) + ' ' + BD.hora(agora).slice(0, 5), tema: st.tema, titulo, bairros: st.bairros.length === DADOS.bairros.length ? 'Todos os bairros' : st.bairros.join(', '), canais: CANAIS.filter(c => st.canais.indexOf(c.id) >= 0).map(c => c.nome).join(', '), enviados: a.total, entregues: null, lidos: null });
+        tab.atualizar(historico);
+        BD.modal('Aviso enviado (simulação)', `<div style="text-align:center"><span class="ic" style="width:56px;height:56px;padding:12px;border-radius:50%;background:var(--verde-claro);color:#047857">${I('check')}</span>
+          <p style="margin:10px 0 2px"><b>${esc(titulo)}</b></p><p class="peq mut">${esc(st.tema)} · ${BD.num(a.total)} pessoas estimadas</p></div>
+          <ol class="linha-tempo-g">${(dc ? ['Aprovado pela Coordenação da Defesa Civil', 'Autorizado pelo Gabinete'] : ['Revisado pela Secretaria de Comunicação']).concat(['Disparado nos canais escolhidos']).map(x => `<li class="feito"><b>${x}</b><span>${BD.hora(agora).slice(0, 5)}</span></li>`).join('')}</ol>
+          <p class="peq mut">Nenhuma mensagem real foi enviada: é um protótipo.</p><button class="btn bloco" data-fechar>Fechar</button>`);
+      });
+      tab = BD.tabela($('#t-hist'), {
+        dados: historico, busca: false, altura: 380,
+        colunas: [
+          { chave: 'quando', titulo: 'Quando' },
+          { chave: 'tema', titulo: 'Tema', fmt: v => `<span class="linha" style="gap:6px;white-space:nowrap">${I(temaDe(v).icone, '', 16)}${esc(v)}</span>` },
+          { chave: 'titulo', titulo: 'Aviso' },
+          { chave: 'bairros', titulo: 'Bairros' },
+          { chave: 'canais', titulo: 'Canais' },
+          { chave: 'enviados', titulo: 'Enviados', dir: true, fmt: v => BD.num(v) },
+          { chave: 'entregues', titulo: 'Entregues', dir: true, fmt: v => v === null ? '<span class="pilula info">processando</span>' : BD.pct(v) },
+          { chave: 'lidos', titulo: 'Lidos', dir: true, fmt: v => v === null ? '<span class="mut">aguardando</span>' : barraMini(v, 100, 'var(--verde)', BD.pct(v, 0)) }
+        ],
+        filtros: [{ rotulo: 'Tema', opcoes: TEMAS.map(t => t.tema), teste: (r, v) => r.tema === v }]
+      });
+      atualizar();
+    });
+    const lidos = media(C.historico, h => h.lidos);
+    return cab(m) + `
+      <div class="kpis">
+        ${kpi({ icone: 'usuarios', rot: 'Moradores cadastrados para avisos', val: BD.num(totalCad), det: 'App, WhatsApp, SMS e e-mail, nos ' + DADOS.bairros.length + ' bairros' })}
+        ${kpi({ icone: 'mensagem', rot: 'Avisos enviados em 7 dias', val: C.historico.length, det: BD.num(soma(C.historico, h => h.enviados)) + ' mensagens entregues ou em entrega' })}
+        ${kpi({ icone: 'olho', rot: 'Leitura média', val: BD.pct(lidos, 0), det: 'Dos avisos entregues', cor: 'verde' })}
+        ${kpi({ icone: 'relogio', rot: 'Do alerta ao celular', val: '48 s', det: 'Defesa Civil, depois das duas aprovações', cor: 'ambar' })}
+      </div>
+      <div class="grade g2" style="margin-bottom:16px">
+        <div class="cartao">${topoCartao('Compor aviso', 'mensagem', sim())}
+          <label class="interruptor" style="margin-bottom:12px"><input type="checkbox" id="av-eleitoral"> Modo eleitoral</label>
+          <div class="regra-eleitoral oculto" id="av-regra">${I('alerta', '', 18)}<div><b>Período eleitoral: Lei 9.504/1997, art. 73, VI, b.</b> Nos três meses antes da eleição é vedada a publicidade institucional de atos, programas, obras, serviços e campanhas, salvo grave e urgente necessidade pública reconhecida pela Justiça Eleitoral. Temas de divulgação (Obras no bairro e Participação) ficam bloqueados; avisos de utilidade pública seguem liberados.</div></div>
+          <div class="campo"><label for="av-tema">Tema</label><select id="av-tema">${TEMAS.map(t => `<option value="${esc(t.tema)}"${t.tema === st.tema ? ' selected' : ''}>${esc(t.tema)}</option>`).join('')}</select></div>
+          <div class="campo"><label for="av-titulo">Título</label><input id="av-titulo" maxlength="60"></div>
+          <div class="campo"><label for="av-texto">Mensagem</label><textarea id="av-texto" rows="3" maxlength="240"></textarea></div>
+          <fieldset class="grupo-chk"><legend>Bairros <button type="button" class="btn peq fantasma" data-todos="1">Todos</button><button type="button" class="btn peq fantasma" data-todos="0">Limpar</button></legend>
+            <div class="chk-grade" id="av-bairros">${DADOS.bairros.map(b => `<label><input type="checkbox" name="av-bairro" value="${esc(b.nome)}"${st.bairros.indexOf(b.nome) >= 0 ? ' checked' : ''}> ${esc(b.nome)}</label>`).join('')}</div>
+          </fieldset>
+          <fieldset class="grupo-chk"><legend>Canais</legend>
+            <div class="chk-grade" id="av-canais">${CANAIS.map(c => `<label><input type="checkbox" name="av-canal" value="${c.id}"${st.canais.indexOf(c.id) >= 0 ? ' checked' : ''}> ${c.nome}</label>`).join('')}</div>
+          </fieldset>
+        </div>
+        <div class="cartao">${topoCartao('Prévia no celular', 'celular', sim())}
+          <div class="previa-cel" aria-live="polite"><div class="previa-tela">
+            <div class="previa-hora">9:41</div>
+            <div class="previa-notif"><span class="previa-ic" id="pv-ic"></span><div><span class="previa-app">Barueri Digital · <span id="pv-tema"></span> · agora</span><b id="pv-titulo"></b><p id="pv-texto"></p><small id="pv-bairros"></small></div></div>
+          </div></div>
+          <div class="alcance"><span class="peq mut">Alcance estimado</span><b class="num" id="av-alcance"></b><span class="peq mut">pessoas, sem contar a mesma pessoa duas vezes</span><div class="alcance-canais peq" id="av-alcance-det"></div></div>
+          <div class="aprovacao" id="av-aprov"></div>
+          <button class="btn verde bloco" id="av-enviar" style="margin-top:12px">${I('mensagem')} Enviar aviso</button>
+        </div>
+      </div>
+      <div class="cartao">${topoCartao('Histórico de envios', 'lista', sim())}<div id="t-hist"></div></div>
+      <p class="peq mut nota-conf">Envio só para quem se cadastrou e escolheu o tema, com descadastro em um toque (LGPD, Lei 13.709/2018). Uso institucional, sem promoção pessoal (CF, art. 37, § 1º).</p>`;
+  };
+
   // ---------- navegação ----------
   $('#nav').innerHTML = '<div class="grupo">Módulos</div>' + MODULOS.map(m => `<a class="nav-item" href="#/${m.id}" data-m="${m.id}">${I(m.icone)}<span>${m.nome}</span>${m.id === 'licitacoes' ? `<span class="cont">${S.licitacoes.filter(l => l.riscos.length).length}</span>` : ''}</a>`).join('');
   let buscaPendente = '';
@@ -1274,7 +1543,10 @@
     .concat(S.drones.bases.map(b => ({ t: b.nome + ' · drones 24h', tipo: 'Base de drone', rota: 'drones', icone: 'drone' })))
     .concat(S.mapeamento.imoveis.map(i => ({ t: 'Imóvel ' + i.inscricao + ' · ' + i.tipo, tipo: 'Divergência', rota: 'drones/tributos', icone: 'drone', q: i.inscricao })))
     .concat(DADOS.bairros.map(b => ({ t: 'Demandas e visita: ' + b.nome, tipo: 'Bairro', rota: 'demandas', icone: 'pino', q: b.nome })))
-    .concat([['Ciclo de decisão de um projeto', 'relogio'], ['Calculadora do tempo de resposta', 'agilidade'], ['Vistoria de imóveis por drone', 'drone'], ['Custo do atraso no IPTU', 'alerta']].map(x => ({ t: x[0], tipo: 'Agilidade', rota: 'agilidade', icone: x[1] })));
+    .concat([['Ciclo de decisão de um projeto', 'relogio'], ['Calculadora do tempo de resposta', 'agilidade'], ['Vistoria de imóveis por drone', 'drone'], ['Custo do atraso no IPTU', 'alerta']].map(x => ({ t: x[0], tipo: 'Agilidade', rota: 'agilidade', icone: x[1] })))
+    .concat(R.editaisReais.concat(S.editais.oportunidades).map(e => ({ t: e.titulo + ' · ' + e.orgao, tipo: 'Edital', rota: 'editais', icone: 'radar' })))
+    .concat(S.juridico.normas.map(n => ({ t: n.titulo, tipo: 'Norma', rota: 'juridico', icone: 'livro' })))
+    .concat(S.comunicacao.temas.map(t => ({ t: 'Aviso de ' + t.tema, tipo: 'Central de avisos', rota: 'comunicacao', icone: t.icone })));
   const busca = $('#busca-global'), res = $('#resultados');
   let achados = [], sel = -1;
   // celular (até 480px): placeholder curto
