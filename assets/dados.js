@@ -27,12 +27,13 @@
   var FONTE_SIT = 'Portal da Secretaria de Inovação e Tecnologia de Barueri';
   var FONTE_RREO = 'RREO 6º bimestre 2025, reproduzido no Relatório Anual de Gestão da Saúde 2025';
   var reais = {
-    populacao2024: { valor: 330339, fonte: 'IBGE, estimativa 2024, via portal da Prefeitura de Barueri' },
+    populacao2024: { valor: 330339, fonte: 'IBGE, estimativa 2024, via portal da Prefeitura de Barueri', fonteUrl: 'https://portal.barueri.sp.gov.br/cidadao/conheca-barueri/dados-gerais-barueri' },
     censo2022: { valor: 316473, fonte: 'IBGE, Censo Demográfico 2022' },
-    orcamento2026: { valor: 6513540000, fonte: 'LOA 2026, Lei Municipal 3.191/2025' },
+    orcamento2026: { valor: 6513540000, fonte: 'LOA 2026, Lei Municipal 3.191/2025', fonteUrl: 'https://sapl.barueri.sp.leg.br' },
     receitaTributaria2026: { valor: 3551075000, fonte: 'LOA 2026, Lei Municipal 3.191/2025' },
     execucao2025: {
       fonte: FONTE_RREO,
+      fonteUrl: 'https://portal.barueri.sp.gov.br/arquivos/sites/SS-Secretaria_Saude/Relatorio_Anual_de_Gestao_RAG_2025.pdf',
       itens: [
         { imposto: 'ISS', previsto: 2575975000, realizado: 2620837717, pct: 101.7 },
         { imposto: 'IPTU', previsto: 113724000, realizado: 75678146, pct: 66.5 },
@@ -86,24 +87,24 @@
     // o que a Prefeitura já oferece e o que o Barueri Digital acrescenta (servicos: atalhos no app do morador)
     existentes: [
       { id: 'app', nome: 'App Barueri', icone: 'celular', faz: 'Contribuições e pedidos de zeladoria; mais de 100 mil downloads', fonte: 'Google Play, app br.gov.sp.barueri.AppBarueri, consulta em 3/12/2026', acrescenta: 'Pedido com foto, mapa, prazo e aviso a cada etapa' },
-      { id: 'ouv', nome: 'OUV Barueri', icone: 'megafone', faz: 'Ouvidoria: 11.179 manifestações em 2025', fonte: 'Relatório Anual 2025 da Ouvidoria Geral do Município', acrescenta: 'Triagem automática para responder dentro do prazo',
+      { id: 'ouv', nome: 'OUV Barueri', icone: 'megafone', faz: 'Ouvidoria: 11.179 manifestações em 2025', fonte: 'Relatório Anual 2025 da Ouvidoria Geral do Município', fonteUrl: 'https://portal.barueri.sp.gov.br/arquivos/sites/SRI/Relatorio_Anual_OGM_2025.pdf', acrescenta: 'Triagem automática para responder dentro do prazo',
         servicos: [{ nome: 'OUV Barueri', desc: 'Ouvidoria: elogios, sugestões e reclamações', url: 'https://portal.barueri.sp.gov.br/cidadao/ouvidoria/programas-projetos-ouvidoria' }] },
       { id: 'saude', nome: 'App Saúde Barueri / SissOnline e Command Center NIB', icone: 'coracao', faz: 'Agendamento, prontuário, biometria e e-Gov desde jun/2026; Command Center NIB desde set/2026', fonte: 'Prefeitura de Barueri, notícias de 19/06/2026 (App Saúde) e 04/09/2026 (Núcleo de Inteligência em Saúde)', acrescenta: 'Fila e espera por UBS no app e saúde no mapa da cidade',
         servicos: [{ nome: 'App Saúde Barueri', desc: 'Agendamento, prontuário e biometria (SissOnline)', url: 'https://play.google.com/store/apps/details?id=br.com.sissonline.siss_barueri' }] },
-      { id: 'tributos', nome: 'Tributos on-line', icone: 'moeda', faz: '2ª via do IPTU, certidões e Pix só pelo QR Code da guia; PPIPA até 31/12/2026 (Lei 3.261/2026)', fonte: 'Prefeitura de Barueri, Tributos municipais via Pix; notícia de 11/09/2026 (PPIPA, Lei 3.261/2026)', acrescenta: 'Pix no app sem guia, régua de cobrança e malha fina' },
-      { id: 'aprova', nome: 'Aprova Digital', icone: 'predio', faz: 'Alvarás, habite-se e certidões on-line, desde 24/8/2026', fonte: 'Prefeitura de Barueri, página Aprova Digital Barueri (Secretaria de Planejamento e Urbanismo)', acrescenta: 'Cruzar o aprovado com o construído usando o drone',
+      { id: 'tributos', nome: 'Tributos on-line', icone: 'moeda', faz: '2ª via do IPTU, certidões e Pix só pelo QR Code da guia; PPIPA até 31/12/2026 (Lei 3.261/2026)', fonte: 'Prefeitura de Barueri, Tributos municipais via Pix; notícia de 11/09/2026 (PPIPA, Lei 3.261/2026)', fonteUrl: 'https://portal.barueri.sp.gov.br/secretarias/SECRETARIA-DE-FINANCAS/tributos-municipais-via-pix', acrescenta: 'Pix no app sem guia, régua de cobrança e malha fina' },
+      { id: 'aprova', nome: 'Aprova Digital', icone: 'predio', faz: 'Alvarás, habite-se e certidões on-line, desde 24/8/2026', fonte: 'Prefeitura de Barueri, página Aprova Digital Barueri (Secretaria de Planejamento e Urbanismo)', fonteUrl: 'https://portal.barueri.sp.gov.br/secretarias/secretaria-planejamento-urbanismo/aprovadigitalbarueri', acrescenta: 'Cruzar o aprovado com o construído usando o drone',
         servicos: [{ nome: 'Aprova Digital', desc: 'Alvarás, habite-se e certidões de obra', url: 'https://barueri.aprova.com.br' }] },
-      { id: 'sempapel', nome: 'Portal de Atendimento Barueri sem Papel e Balcão gov.br', icone: 'documento', faz: 'Protocolo digital e Balcão gov.br no Ganha Tempo (mai/2026)', fonte: 'Portal de Atendimento (solarbpm.barueri.sp.gov.br); notícia de 29/05/2026 (Balcão gov.br)', acrescenta: 'Tudo num app só, com login gov.br',
+      { id: 'sempapel', nome: 'Portal de Atendimento Barueri sem Papel e Balcão gov.br', icone: 'documento', faz: 'Protocolo digital e Balcão gov.br no Ganha Tempo (mai/2026)', fonte: 'Portal de Atendimento (solarbpm.barueri.sp.gov.br); notícia de 29/05/2026 (Balcão gov.br)', fonteUrl: 'https://solarbpm.barueri.sp.gov.br/atendimento', acrescenta: 'Tudo num app só, com login gov.br',
         servicos: [{ nome: 'Barueri sem Papel', desc: 'Protocolo e atendimento digital', url: 'https://solarbpm.barueri.sp.gov.br/atendimento' }] },
-      { id: 'educacao', nome: 'App Pais e Alunos e intenção de matrícula on-line', icone: 'escola', faz: 'Vida escolar no celular, matrícula on-line e 30 mil Chromebooks na rede', fonte: 'Secretaria de Educação de Barueri (educbarueri.sp.gov.br)', acrescenta: 'Monitor de link das 107 escolas e ônibus escolar no mapa',
+      { id: 'educacao', nome: 'App Pais e Alunos e intenção de matrícula on-line', icone: 'escola', faz: 'Vida escolar no celular, matrícula on-line e 30 mil Chromebooks na rede', fonte: 'Secretaria de Educação de Barueri (educbarueri.sp.gov.br)', fonteUrl: 'https://www.educbarueri.sp.gov.br', acrescenta: 'Monitor de link das 107 escolas e ônibus escolar no mapa',
         servicos: [{ nome: 'App Pais e Alunos', desc: 'Boletim, frequência e intenção de matrícula', url: 'https://www.educbarueri.sp.gov.br/mapa/pais-e-responsaveis' }] },
       { id: 'smart', nome: 'Smart Barueri', icone: 'camera', faz: '821 câmeras no painel da SIT, cerca de 750 delas da GCM (Retrospectiva SIT 2025); mais 1.016 em estudo até 2027', fonte: FONTE_SIT + '; Retrospectiva SIT 2025 (15/12/2025); notícia de 23/07/2026', acrescenta: 'Bases de drone 24h acionadas pelo Smart Barueri' },
       { id: 'defesa', nome: 'Defesa Civil: SMS 40199 e WhatsApp por CEP', icone: 'chuva', faz: 'Alerta de risco por SMS (40199) e WhatsApp, cadastrado pelo CEP', fonte: 'Prefeitura de Barueri, notícia de 06/11/2026 (Operação El Niño)', acrescenta: 'Alerta por bairro no app, somado aos canais atuais' },
       { id: 'trabalho', nome: 'Benfácil recarga pelo WhatsApp e Emprega+ Barueri', icone: 'maleta', faz: 'Recarga do Benfácil pelo WhatsApp (mai/2026) e vagas no Emprega+ (jul/2026)', fonte: 'Prefeitura de Barueri, notícias de 05/05/2026 (Benfácil) e 31/07/2026 (Emprega+)', acrescenta: 'Vaga e curso por perfil no app',
         servicos: [{ nome: 'Emprega+ Barueri', desc: 'Vagas de emprego e cadastro de currículo', url: 'https://servicos.barueri.sp.gov.br/empregamaisbarueri/' }, { nome: 'Benfácil', desc: 'Recarga do cartão de transporte pelo WhatsApp', url: 'https://portal.barueri.sp.gov.br/Noticia/05-05-2026-barueri-amplia-servicos-digitais-e-permite-recarga-de-transporte-via-whatsapp' }] },
       { id: 'noticias', nome: 'Canal de notícias no WhatsApp', icone: 'mensagem', faz: 'Notícias da prefeitura para todos, desde jun/2025', fonte: 'Prefeitura de Barueri, notícia de 10/06/2025', acrescenta: 'Aviso pessoal por bairro, tema e perfil' },
-      { id: 'transparencia', nome: 'Portal da Transparência, Portal de Compras e PCA 2026', icone: 'olho', faz: 'Emendas, contratos, editais e Plano de Contratações Anual 2026 publicados', fonte: 'Portal da Transparência de Barueri (barueri.sp.gov.br/transparencia)', acrescenta: 'Alerta de risco e radar de editais' },
-      { id: 'juridico', nome: 'Secretaria de Negócios Jurídicos', icone: 'livro', faz: 'Estrutura da advocacia pública municipal (LC 590/2025)', fonte: 'LC Municipal 590/2025; página de atribuições da Secretaria de Negócios Jurídicos', acrescenta: 'Jurídico integrado: dívida ativa, prazos e pareceres num painel' }
+      { id: 'transparencia', nome: 'Portal da Transparência, Portal de Compras e PCA 2026', icone: 'olho', faz: 'Emendas, contratos, editais e Plano de Contratações Anual 2026 publicados', fonte: 'Portal da Transparência de Barueri (barueri.sp.gov.br/transparencia)', fonteUrl: 'https://barueri.sp.gov.br/transparencia', acrescenta: 'Alerta de risco e radar de editais' },
+      { id: 'juridico', nome: 'Secretaria de Negócios Jurídicos', icone: 'livro', faz: 'Estrutura da advocacia pública municipal (LC 590/2025)', fonte: 'LC Municipal 590/2025; página de atribuições da Secretaria de Negócios Jurídicos', fonteUrl: 'https://portal.barueri.sp.gov.br/secretarias/secretaria-de-negocios-juridicos', acrescenta: 'Jurídico integrado: dívida ativa, prazos e pareceres num painel' }
     ],
 
     // editais com dados públicos verificados (o restante do radar é simulado)
