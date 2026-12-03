@@ -12,6 +12,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/comum.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Xavante Tech",
+    "url": "https://xavante.tech",
+    "email": "edu@xavante.tech"
+  }
+  </script>
   <style>
     .topo { max-width: 1180px; margin: 0 auto; padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; color: #fff; }
     .topo nav { display: flex; gap: 18px; font-size: 14px; }
@@ -31,7 +40,14 @@
     .cta small { display: block; font-weight: 500; font-size: 13px; opacity: .85; }
     .cta.morador { background: var(--verde); }
     .cta.gestor { background: var(--azul); }
-    .proposta { margin: 22px 0 0; font-size: 13px; letter-spacing: .02em; color: rgba(255,255,255,.6); }
+    .proposta { margin: 22px 0 0; font-size: 15px; letter-spacing: .01em; color: rgba(255,255,255,.8); }
+    .proposta strong { font-weight: 700; }
+    .chamada { max-width: 1180px; margin: 56px auto 0; padding: 0 24px; }
+    .chamada-in { background: radial-gradient(700px 300px at 90% -20%, rgba(16,185,129,.35), transparent 60%), radial-gradient(600px 300px at 0% 120%, rgba(29,78,216,.55), transparent 60%), var(--marinho); color: #fff; border-radius: 20px; padding: 40px 32px; text-align: center; box-shadow: var(--sombra-forte); }
+    .chamada h2 { font-size: clamp(22px, 3.2vw, 30px); font-weight: 800; letter-spacing: -.02em; }
+    .chamada p { color: rgba(255,255,255,.8); max-width: 560px; margin: 0 auto 22px; }
+    .chamada .btn { background: var(--verde); padding: 14px 24px; font-size: 16px; border-radius: 12px; }
+    .chamada .btn:hover { background: #059669; }
     .vitrine { position: relative; height: 380px; }
     .tela-mini { position: absolute; background: #fff; border-radius: 18px; box-shadow: var(--sombra-forte); color: var(--texto); padding: 16px; }
     .tela-mini.cel { width: 220px; right: 10px; top: 0; border: 7px solid #0F172A; border-radius: 30px; height: 380px; }
@@ -114,7 +130,7 @@
           <a class="cta morador" href="morador.html"><span data-i="usuario"></span><span>Entrar como morador<small>App mobile, com gov.br</small></span></a>
           <a class="cta gestor" href="gestor.html"><span data-i="grafico"></span><span>Entrar como gestor<small>Centro de comando</small></span></a>
         </div>
-        <p class="proposta">Uma proposta da Xavante Tech para a Prefeitura de Barueri</p>
+        <p class="proposta">Uma proposta da <strong>Xavante Tech</strong> para a Prefeitura de Barueri</p>
       </div>
       <div class="vitrine" aria-hidden="true">
         <div class="tela-mini dash">
@@ -153,6 +169,14 @@
     <div class="faixa" id="faixa"></div>
   </section>
 
+  <section class="chamada" aria-labelledby="chamada-titulo">
+    <div class="chamada-in">
+      <h2 id="chamada-titulo">Quer ver isso rodando em Barueri?</h2>
+      <p>A Xavante Tech apresenta o protótipo e o plano para a equipe da prefeitura.</p>
+      <a class="btn" href="mailto:edu@xavante.tech?subject=Barueri%20Digital%3A%20agendar%20apresenta%C3%A7%C3%A3o"><span data-i="calendario"></span> Agendar apresentação</a>
+    </div>
+  </section>
+
   <footer class="rodape">
     <p><strong>Barueri Digital</strong> é um protótipo conceitual e não é um canal oficial da Prefeitura de Barueri.</p>
     <p>Protótipo demonstrativo. Números marcados como simulado são ilustrativos.</p>
@@ -183,7 +207,7 @@
         ['saude', 'coracao', 'Saúde em tempo real', 'Filas das 22 UBS, agendamento e insumos.', 'Morador e gestor'],
         ['licitacoes', 'martelo', 'Licitações', 'Funil da Lei 14.133 com alertas de risco.', 'Gestor'],
         ['contratos', 'balanca', 'Contratos e Jurídico', 'Vencimentos, aditivos, garantias e prazos.', 'Gestor'],
-        ['mapa', 'mapa', 'Mapa de serviços', 'UBS, escolas, Wi-Fi, câmeras e pedidos.', 'Morador e gestor'],
+        ['mapa', 'mapa', 'Mapa de serviços', 'UBS, escolas, Wi&#8209;Fi, câmeras e pedidos.', 'Morador e gestor'],
         ['indicadores', 'alvo', 'Indicadores', 'ODS e Connected Smart Cities com metas.', 'Gestor'],
         ['atendimento', 'megafone', 'Atendimento ao cidadão', 'Zeladoria 156 digital, SLA e satisfação.', 'Morador e gestor']
       ];
@@ -193,7 +217,7 @@
 
       var f = [
         ['globo', R.fibraKm.texto, 'de fibra óptica municipal', R.fibraKm.fonte],
-        ['wifi', BD.num(R.wifiPontos.valor), 'pontos de Wi-Fi público', R.wifiPontos.fonte],
+        ['wifi', BD.num(R.wifiPontos.valor), 'pontos de Wi&#8209;Fi público', R.wifiPontos.fonte],
         ['camera', BD.num(R.cameras.valor), 'câmeras de monitoramento', R.cameras.fonte],
         ['usuarios', BD.num(R.populacao2024.valor), 'habitantes (estimativa 2024)', R.populacao2024.fonte]
       ];

@@ -78,7 +78,7 @@
         <a class="atalho" href="#/saude">${I('calendario')}Agendar consulta</a>
         <a class="atalho" href="#/mais/educacao">${I('onibus')}Ônibus escolar</a>
         <a class="atalho" href="#/mais/transito">${I('carro')}Zona Azul</a>
-        <a class="atalho" href="#/mais/wifi">${I('wifi')}Wi-Fi Barueri</a>
+        <a class="atalho" href="#/mais/wifi">${I('wifi')}Wi\u2011Fi Barueri</a>
         <a class="atalho" href="#/mais/mapa">${I('mapa')}Mapa</a>
         <a class="atalho" href="#/mais/ouvidoria">${I('megafone')}Ouvidoria</a>
       </div>
@@ -314,10 +314,10 @@
   const MAIS = [
     ['educacao', 'escola', 'Educação', 'Vaga em creche, boletim e ônibus escolar'],
     ['transito', 'carro', 'Trânsito', 'Alertas, Zona Azul digital e multas'],
-    ['mapa', 'mapa', 'Mapa de serviços', 'UBS, escolas, Wi-Fi e ecopontos'],
+    ['mapa', 'mapa', 'Mapa de serviços', 'UBS, escolas, Wi\u2011Fi e ecopontos'],
     ['transparencia', 'olho', 'Transparência', 'Orçamento e arrecadação da cidade'],
     ['ouvidoria', 'megafone', 'Ouvidoria', 'Elogios, sugestões e reclamações'],
-    ['wifi', 'wifi', 'Wi-Fi Barueri', 'Pontos de internet grátis perto de você']
+    ['wifi', 'wifi', 'Wi\u2011Fi Barueri', 'Pontos de internet grátis perto de você']
   ];
 
   telas.mais = function (sub) {
@@ -422,7 +422,7 @@
       BD.controleCamadas(mapa, $('#camadas'), [
         { id: 'ubs', nome: 'UBS', cor: '#EF4444', on: true, grupo: g(S.ubs, '#EF4444', 8, u => `<b>${esc(u.nome)}</b><br>Fila: ${u.fila} pessoas · espera ${u.espera} min`) },
         { id: 'esc', nome: 'Escolas', cor: '#1D4ED8', on: true, grupo: g(S.escolas, '#1D4ED8', 5, e => `<b>${esc(e.nome)}</b><br>${esc(e.bairro)}`) },
-        { id: 'wifi', nome: 'Wi-Fi público', cor: '#10B981', on: false, grupo: g(S.wifi, '#10B981', 4, w => `<b>${esc(w.local)}</b><br>Wi-Fi Barueri grátis`) },
+        { id: 'wifi', nome: 'Wi\u2011Fi público', cor: '#10B981', on: false, grupo: g(S.wifi, '#10B981', 4, w => `<b>${esc(w.local)}</b><br>Wi\u2011Fi Barueri grátis`) },
         { id: 'eco', nome: 'Ecopontos', cor: '#F59E0B', on: true, grupo: g(S.ecopontos, '#F59E0B', 7, e => `<b>${esc(e.nome)}</b><br>${e.horario}`) }
       ]);
       setTimeout(() => mapa.invalidateSize(), 50);
@@ -466,8 +466,8 @@
 
   subtelas.wifi = function () {
     const pts = S.wifi.map(w => Object.assign({ d: dist(M.lat, M.lng, w.lat, w.lng) }, w)).sort((a, b) => a.d - b.d).slice(0, 8);
-    return `${cab('Wi-Fi Barueri', 'Internet grátis em espaços públicos', '#/mais')}
-      <div class="cartao"><div class="linha entre"><div><div class="grande num">${BD.num(R.wifiPontos.valor)}</div><span class="mut peq">pontos de Wi-Fi público na cidade</span></div>${real(R.wifiPontos.fonte)}</div>
+    return `${cab('Wi\u2011Fi Barueri', 'Internet grátis em espaços públicos', '#/mais')}
+      <div class="cartao"><div class="linha entre"><div><div class="grande num">${BD.num(R.wifiPontos.valor)}</div><span class="mut peq">pontos de Wi\u2011Fi público na cidade</span></div>${real(R.wifiPontos.fonte)}</div>
         <p class="peq mut" style="margin:8px 0 0">Rede de fibra municipal com ${R.fibraKm.texto} ${real(R.fibraKm.fonte)}</p></div>
       ${titulo('Pontos mais próximos', sim())}
       <div class="cartao">${pts.map(p => `<div class="lista-item">${I('wifi', 'bola')}<div class="txt"><b>${esc(p.local)}</b><span>${km(p.d)} · ${p.usuarios} conectados agora</span></div><span class="pilula ok">ativo</span></div>`).join('')}</div>

@@ -395,7 +395,7 @@
         const b = e.target.closest('[data-chamado]'); if (!b) return;
         const esc0 = E.find(x => x.id === b.dataset.chamado);
         BD.modal('Abrir chamado técnico', `<p><b>${esc(esc0.nome)}</b><br><span class="mut peq">${esc(esc0.bairro)} · link ${esc0.status}</span></p>
-          <div class="campo"><label for="ch-tipo">Problema</label><select id="ch-tipo"><option>Sem conexão</option><option>Lentidão / latência alta</option><option>Wi-Fi interno com falha</option><option>Equipamento danificado</option></select></div>
+          <div class="campo"><label for="ch-tipo">Problema</label><select id="ch-tipo"><option>Sem conexão</option><option>Lentidão / latência alta</option><option>Wi\u2011Fi interno com falha</option><option>Equipamento danificado</option></select></div>
           <div class="campo"><label for="ch-prio">Prioridade</label><select id="ch-prio"><option>Alta (SLA 4h)</option><option selected>Média (SLA 8h)</option><option>Baixa (SLA 24h)</option></select></div>
           <button class="btn bloco" id="ch-ok">Abrir chamado</button>`, (corpo, fechar) => {
           $('#ch-ok', corpo).addEventListener('click', () => {
@@ -622,13 +622,13 @@
       BD.controleCamadas(mapa, $('#cam-cheio'), [
         { id: 'ubs', nome: 'UBS (' + S.ubs.length + ')', cor: '#EF4444', on: true, grupo: g(S.ubs, '#DC2626', 8, pop.ubs) },
         { id: 'esc', nome: 'Escolas (' + S.escolas.length + ')', cor: '#1D4ED8', on: true, grupo: g(S.escolas, '#1D4ED8', 5, pop.escola) },
-        { id: 'wifi', nome: 'Wi-Fi público (' + S.wifi.length + ')', cor: '#10B981', on: false, grupo: g(S.wifi, '#10B981', 4, pop.wifi) },
+        { id: 'wifi', nome: 'Wi\u2011Fi público (' + S.wifi.length + ')', cor: '#10B981', on: false, grupo: g(S.wifi, '#10B981', 4, pop.wifi) },
         { id: 'cam', nome: 'Câmeras LPR (' + S.cameras.length + ')', cor: '#0B2545', on: false, grupo: g(S.cameras, '#0B2545', 5, pop.camera) },
         { id: 'ped', nome: 'Pedidos abertos (calor)', cor: '#F87171', on: true, grupo: calor }
       ]);
       ouvir('cidadao', d => L.circle([d.lat, d.lng], { radius: 260, stroke: false, fillColor: '#EF4444', fillOpacity: .14 }).addTo(calor));
     });
-    return cab(m, `<div class="selos">${sim()}<span class="peq mut">Quantidade de Wi-Fi ${real(R.wifiPontos.fonte)}</span></div>`) + `
+    return cab(m, `<div class="selos">${sim()}<span class="peq mut">Quantidade de Wi\u2011Fi ${real(R.wifiPontos.fonte)}</span></div>`) + `
       <div class="cartao"><div id="cam-cheio"></div><div id="mapa-cheio" class="mapa mapa-cheio" role="region" aria-label="Mapa de serviços de Barueri"></div><p class="peq mut" style="margin:8px 0 0">Posições ilustrativas. A camada de pedidos abertos sobrepõe círculos translúcidos: quanto mais vermelho, maior a concentração.</p></div>`;
   };
 
@@ -652,7 +652,7 @@
         <div class="cartao">${topoCartao('Ranking Connected Smart Cities', 'estrela', real(csc.fonte))}
           <div class="ranking-csc"><div><div class="pos">${csc.r2025}º<small> lugar</small></div><span class="mut">Brasil, edição 2025</span></div>
           <div><span class="pilula ok sem-ponto">${I('tendencia')} subiu ${csc.r2024 - csc.r2025} posições</span><p class="peq mut" style="margin:8px 0 0">Em 2024, Barueri ficou em ${csc.r2024}º lugar nacional.</p></div></div>
-          <div style="margin-top:18px">${[['Fibra óptica municipal', R.fibraKm.texto, R.fibraKm.fonte], ['Pontos de Wi-Fi público', BD.num(R.wifiPontos.valor), R.wifiPontos.fonte], ['Câmeras de monitoramento', BD.num(R.cameras.valor), R.cameras.fonte], ['Escolas municipais', BD.num(R.escolas.valor), R.escolas.fonte]].map(x => `<div class="linha entre" style="padding:8px 0;border-bottom:1px solid #F1F5F9;font-size:13.5px"><span class="mut">${x[0]}</span><span class="linha"><b class="num">${x[1]}</b>${real(x[2])}</span></div>`).join('')}</div>
+          <div style="margin-top:18px">${[['Fibra óptica municipal', R.fibraKm.texto, R.fibraKm.fonte], ['Pontos de Wi\u2011Fi público', BD.num(R.wifiPontos.valor), R.wifiPontos.fonte], ['Câmeras de monitoramento', BD.num(R.cameras.valor), R.cameras.fonte], ['Escolas municipais', BD.num(R.escolas.valor), R.escolas.fonte]].map(x => `<div class="linha entre" style="padding:8px 0;border-bottom:1px solid #F1F5F9;font-size:13.5px"><span class="mut">${x[0]}</span><span class="linha"><b class="num">${x[1]}</b>${real(x[2])}</span></div>`).join('')}</div>
         </div>
         <div class="cartao">${topoCartao('Notas por eixo: evolução e meta', 'barras', sim())}<div class="graf" style="height:400px"><canvas id="g-csc" role="img" aria-label="Notas por eixo do Connected Smart Cities em 2024, 2025 e meta 2026"></canvas></div></div>
       </div>

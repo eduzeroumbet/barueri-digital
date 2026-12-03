@@ -162,7 +162,9 @@ table.tabela { width: 100%; border-collapse: collapse; font-size: 13px; }
 /* Rodapé */
 .rodape { text-align: center; font-size: 12.5px; color: var(--texto-2); padding: 18px 16px 24px; }
 .rodape strong { color: var(--texto); }
-.rodape .assinatura { display: block; margin: 8px 0 0; font-size: 12px; letter-spacing: .02em; color: var(--texto-3); overflow-wrap: anywhere; }
+.rodape .assinatura { display: block; margin: 8px 0 0; font-size: 12px; letter-spacing: .02em; color: var(--texto-2); overflow-wrap: anywhere; }
+.rodape .assinatura strong { color: inherit; font-weight: 700; }
+.rodape .agendar { margin-top: 10px; }
 .rodape .assinatura a { color: inherit; border-bottom: 1px solid currentColor; }
 .rodape .assinatura a:hover { color: var(--azul); text-decoration: none; }
 
