@@ -7,6 +7,7 @@
   <title>Barueri Digital | Plataforma de gestão inteligente</title>
   <meta name="description" content="Protótipo da plataforma Barueri Digital: um app para o morador e um centro de comando para o gestor.">
   <meta name="author" content="Xavante Tech">
+  <meta name="robots" content="noindex, nofollow">
   <link rel="canonical" href="https://barueri.xavante.tech/">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,7 +26,11 @@
   <style>
     .topo { max-width: 1180px; margin: 0 auto; padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; color: #fff; }
     .topo nav { display: flex; gap: 18px; font-size: 14px; }
+    .topo nav { align-items: center; }
     .topo nav a { color: rgba(255,255,255,.8); }
+    .topo nav a.agendar-topo { display: inline-flex; align-items: center; gap: 8px; background: var(--verde); color: #fff; font-weight: 600; padding: 9px 14px; border-radius: 10px; white-space: nowrap; }
+    .topo nav a.agendar-topo:hover { background: #059669; text-decoration: none; }
+    .topo nav a.agendar-topo .ic { width: 18px; height: 18px; }
     .heroi { background: radial-gradient(1200px 500px at 85% -10%, rgba(16,185,129,.35), transparent 60%), radial-gradient(900px 500px at 0% 110%, rgba(29,78,216,.55), transparent 60%), var(--marinho); color: #fff; padding-bottom: 90px; position: relative; overflow: hidden; }
     .heroi::after { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.08) 1px, transparent 1px); background-size: 22px 22px; pointer-events: none; }
     .heroi-in { max-width: 1180px; margin: 0 auto; padding: 50px 24px 0; display: grid; grid-template-columns: 1.25fr 1fr; gap: 40px; align-items: center; position: relative; z-index: 1; }
@@ -98,7 +103,7 @@
     .juntar span { font-size: 13px; color: var(--texto-2); }
     .juntar .uma { background: var(--verde); }
     .juntar .uma b, .juntar .uma span { color: #fff; }
-    .juntar-frase { font-weight: 700; color: var(--marinho); margin: 12px 0 22px; }
+    .juntar { margin-bottom: 22px; }
     .tabela-exist { background: #fff; border-radius: var(--raio); box-shadow: var(--sombra); }
     .tabela-exist table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
     .tabela-exist th { text-align: left; background: var(--marinho); color: #fff; font-weight: 600; padding: 12px 16px; }
@@ -112,6 +117,13 @@
     .exist-nome span { color: var(--texto-2); font-size: 13px; }
     .acrescenta { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; color: #047857; }
     .acrescenta .ic { margin-top: 2px; }
+    .ver-todos { display: none; margin-top: 12px; }
+    .agendar-linha { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 22px; }
+    .agendar-linha .btn { background: var(--verde); padding: 12px 20px; font-size: 15px; border-radius: 12px; }
+    .agendar-linha .btn:hover { background: #059669; }
+    .agendar-linha .email { color: var(--texto-2); font-size: 14px; }
+    .agendar-linha .email a { font-weight: 600; }
+    .modulo .selo-novo { position: absolute; top: 16px; right: 16px; }
     @media (max-width: 760px) {
       .juntar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .tabela-exist thead { display: none; }
@@ -120,6 +132,14 @@
       .tabela-exist td { border: 0; padding: 8px 14px; }
       .tabela-exist td::before { content: attr(data-rot); display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-3); margin-bottom: 4px; }
       .exist-nome .selo { white-space: normal; }
+    }
+    @media (max-width: 600px) {
+      /* celular: por linha, só o nome do sistema e o acréscimo; 5 linhas e o botão "Ver os 13" */
+      .tabela-exist td::before { display: none; }
+      .exist-nome span, .exist-nome .selo { display: none; }
+      .tabela-exist td:first-child { padding-bottom: 2px; }
+      .tabela-exist.recolhivel:not(.aberta) tbody tr:nth-child(n+6) { display: none; }
+      .tabela-exist.recolhivel ~ .ver-todos { display: inline-flex; }
     }
     .investe { padding-top: 46px; }
     .investe-in { background: linear-gradient(120deg, #ECFDF5, #EFF6FF); border: 1px solid #C7D2FE; border-radius: 20px; padding: 32px; }
@@ -134,6 +154,7 @@
     a.destaque-num { color: var(--texto); transition: transform .15s, box-shadow .15s; }
     a.destaque-num:hover, a.destaque-num:focus-visible { text-decoration: none; transform: translateY(-3px); box-shadow: 0 12px 30px rgba(15,23,42,.1); }
     .investe .btn { margin-top: 20px; }
+    .ret-nota { margin: 16px 0 0; max-width: 820px; }
     @media (max-width: 1100px) { .g5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @media (max-width: 560px) { .investe-in { padding: 22px 18px; } .destaque-num b { font-size: 22px; } }
     @media (max-width: 900px) {
@@ -163,6 +184,7 @@
         <a href="morador.html">App do morador</a>
         <a href="gestor.html">Centro de comando</a>
         <a href="#modulos">Módulos</a>
+        <a class="agendar-topo" href="mailto:edu@xavante.tech?subject=Apresenta%C3%A7%C3%A3o%20Barueri%20Digital" title="Escreva para edu@xavante.tech"><span data-i="calendario"></span>Agendar apresentação</a>
       </nav>
     </div>
     <div class="heroi-in">
@@ -207,12 +229,16 @@
     <div class="juntar" aria-label="Hoje: 4 apps, 8 ou mais portais, 3 canais de aviso. Com o Barueri Digital: 1 entrada">
       <div><b>4</b><span>apps</span></div><div><b>8+</b><span>portais</span></div><div><b>3</b><span>canais de aviso</span></div><div class="uma"><b>1</b><span>entrada</span></div>
     </div>
-    <p class="juntar-frase">4 apps, 8 ou mais portais, 3 canais de aviso: 1 entrada</p>
-    <div class="tabela-exist">
+    <div class="tabela-exist" id="tabela-exist">
       <table>
         <thead><tr><th scope="col">O que já existe</th><th scope="col">O que o Barueri Digital acrescenta</th></tr></thead>
         <tbody id="tabela-existentes"></tbody>
       </table>
+    </div>
+    <button class="btn sec ver-todos" id="ver-todos" type="button" aria-controls="tabela-existentes" aria-expanded="false">Ver os 13</button>
+    <div class="agendar-linha">
+      <a class="btn" href="mailto:edu@xavante.tech?subject=Apresenta%C3%A7%C3%A3o%20Barueri%20Digital"><span data-i="calendario"></span> Agendar apresentação</a>
+      <span class="email">ou escreva para <a href="mailto:edu@xavante.tech">edu@xavante.tech</a></span>
     </div>
   </section>
 
@@ -230,12 +256,7 @@
 
   <section class="secao" id="integrados" aria-labelledby="integrados-titulo">
     <h2 id="integrados-titulo">Jurídico, editais e avisos integrados</h2>
-    <p class="sub">A mesma base de dados serve a Procuradoria, a captação de recursos e a comunicação com o morador.</p>
-    <div class="grade g3">
-      <a class="cartao modulo" href="gestor.html#/juridico"><span data-i="livro"></span><h3>Jurídico integrado</h3><p>Dívida ativa de R$ 343,1 mi no formato do STF, prazos do Domicílio Judicial Eletrônico, TCE-SP e pareceres.</p><span class="lados">Gestor</span></a>
-      <a class="cartao modulo" href="gestor.html#/editais"><span data-i="radar"></span><h3>Editais e oportunidades</h3><p>Radar de captação com a PPP de iluminação e cidades inteligentes, Novo PAC e FEHIDRO, e prazos que não podem falhar.</p><span class="lados">Gestor</span></a>
-      <a class="cartao modulo" href="gestor.html#/comunicacao"><span data-i="mensagem"></span><h3>Central de avisos</h3><p>Avisos por bairro, tema e canal, com aprovação em dois níveis para a Defesa Civil e modo eleitoral.</p><span class="lados">Morador e gestor</span></a>
-    </div>
+    <p class="sub">A mesma base de dados serve a Procuradoria, a captação de recursos e a comunicação com o morador. Veja no centro de comando o <a href="gestor.html#/juridico">Jurídico integrado</a>, os <a href="gestor.html#/editais">Editais e oportunidades</a> e a <a href="gestor.html#/comunicacao">Central de avisos</a>.</p>
   </section>
 
   <section class="secao investe" aria-labelledby="investe-titulo">
@@ -248,13 +269,12 @@
         <span class="selo sim" title="Estimativa da proposta, a confirmar com os dados da prefeitura">cálculo a confirmar</span>
       </div>
       <div class="grade g3">
-        <div class="cartao destaque-num" id="card-retorno"><span data-i="retorno"></span><b id="ret-mult">R$ 2,9 a R$ 9,7</b><span class="t">de volta para cada R$ 1 investido em 5 anos</span>
-          <span class="t forte" id="ret-curta">Retorno de R$ 185 a 394 mi sobre R$ 64 a 41 mi investidos</span>
-          <span class="base" id="ret-base">Investimento de R$ 63,5 mi (conservador) a R$ 40,5 mi (meta) em 5 anos; retorno de R$ 185,2 mi a R$ 394,2 mi. O conservador junta custo alto com ganho baixo; a meta, custo baixo com ganho alto.</span>
-          <span class="base">Fontes do retorno: <span id="ret-fontes">ISS, IPTU por drone, dívida ativa e compras</span>.</span></div>
-        <div class="cartao destaque-num"><span data-i="drone"></span><b>Drones 24h</b><span class="t">7 bases, cobertura de toda a cidade</span></div>
+        <div class="cartao destaque-num" id="card-retorno"><span data-i="retorno"></span><b id="ret-mult">R$ 2,9 a R$ 9,7</b><span class="t">de volta para cada R$ 1 investido</span>
+          <span class="t forte"><span id="ret-curta">Investimento de R$ 41 a 64 mi em 5 anos, retorno de R$ 185 a 394 mi</span> (cálculo a confirmar)</span></div>
+        <div class="cartao destaque-num"><span data-i="drone"></span><b>2 a 3 min</b><span class="t forte">para chegar à ocorrência</span><span class="t">Drones 24h: 7 bases, cobertura de toda a cidade</span><span class="base">(estimativa)</span></div>
         <a class="cartao destaque-num link" href="gestor.html#/agilidade"><span data-i="agilidade"></span><b>Até 9 vezes</b><span class="t">mais rápida a decisão de projeto</span><span class="base">de 135 para 15 dias (estimativa)</span></a>
       </div>
+      <p class="peq mut ret-nota"><span id="ret-base">Investimento de R$ 63,5 mi (conservador) a R$ 40,5 mi (meta) em 5 anos; retorno de R$ 185,2 mi a R$ 394,2 mi. O conservador junta custo alto com ganho baixo; a meta, custo baixo com ganho alto.</span> Fontes do retorno: <span id="ret-fontes">ISS, IPTU por drone, dívida ativa e compras</span>.</p>
       <a class="btn" href="gestor.html#/retorno"><span data-i="seta"></span> Ver investimento e retorno</a>
     </div>
   </section>
@@ -263,7 +283,7 @@
     <div class="chamada-in">
       <h2 id="chamada-titulo">Quer ver isso rodando em Barueri?</h2>
       <p>A Xavante Tech apresenta o protótipo e o plano para a equipe da prefeitura.</p>
-      <a class="btn" href="mailto:edu@xavante.tech?subject=Barueri%20Digital%3A%20agendar%20apresenta%C3%A7%C3%A3o"><span data-i="calendario"></span> Agendar apresentação</a>
+      <a class="btn" href="mailto:edu@xavante.tech?subject=Apresenta%C3%A7%C3%A3o%20Barueri%20Digital"><span data-i="calendario"></span> Agendar apresentação</a>
     </div>
   </section>
 
@@ -304,12 +324,12 @@
         ['mapa', 'mapa', 'Mapa de serviços', 'UBS, escolas, Wi&#8209;Fi, câmeras e pedidos.', 'Morador e gestor'],
         ['indicadores', 'alvo', 'Indicadores', 'ODS e Connected Smart Cities com metas.', 'Gestor'],
         ['atendimento', 'megafone', 'Atendimento ao cidadão', 'Zeladoria 156 digital, SLA e satisfação.', 'Morador e gestor'],
-        ['juridico', 'livro', 'Jurídico integrado', 'Dívida ativa no formato do STF, prazos e pareceres.', 'Gestor'],
-        ['editais', 'radar', 'Editais e oportunidades', 'Captação de recursos, licitações e prazos legais.', 'Gestor'],
-        ['comunicacao', 'mensagem', 'Central de avisos', 'Avisos por bairro, tema e perfil, com modo eleitoral.', 'Morador e gestor']
+        ['juridico', 'livro', 'Jurídico integrado', 'Dívida ativa no formato do STF, prazos e pareceres.', 'Gestor', true],
+        ['editais', 'radar', 'Editais e oportunidades', 'Captação de recursos, licitações e prazos legais.', 'Gestor', true],
+        ['comunicacao', 'mensagem', 'Central de avisos', 'Avisos por bairro, tema e perfil, com modo eleitoral.', 'Morador e gestor', true]
       ];
       document.getElementById('grade-modulos').innerHTML = mods.map(function (m) {
-        return '<a class="cartao modulo" href="gestor.html#/' + m[0] + '">' + BD.icone(m[1]) + '<h3>' + m[2] + '</h3><p>' + m[3] + '</p><span class="lados">' + m[4] + '</span></a>';
+        return '<a class="cartao modulo" href="gestor.html#/' + m[0] + '">' + BD.icone(m[1]) + (m[5] ? '<span class="selo-novo">Novo</span>' : '') + '<h3>' + m[2] + '</h3><p>' + m[3] + '</p><span class="lados">' + m[4] + '</span></a>';
       }).join('');
 
       // o que a prefeitura já oferece x o que o Barueri Digital acrescenta
@@ -317,6 +337,15 @@
         return '<tr><td data-rot="O que já existe"><div class="exist-nome">' + BD.icone(e.icone) + '<div><b>' + BD.esc(e.nome) + '</b><span>' + BD.esc(e.faz) + '</span> ' + BD.seloReal(e.fonte) + '</div></div></td>' +
           '<td data-rot="O que o Barueri Digital acrescenta"><span class="acrescenta">' + BD.icone('seta', '', 16) + BD.esc(e.acrescenta) + '</span></td></tr>';
       }).join('');
+      // celular: só as 5 primeiras linhas até tocar em "Ver os 13" (sem JS, a tabela aparece inteira)
+      var tabEx = document.getElementById('tabela-exist'), verTodos = document.getElementById('ver-todos'), rotVer = 'Ver os ' + R.existentes.length;
+      tabEx.classList.add('recolhivel');
+      verTodos.textContent = rotVer;
+      verTodos.addEventListener('click', function () {
+        var aberta = tabEx.classList.toggle('aberta');
+        verTodos.setAttribute('aria-expanded', aberta);
+        verTodos.textContent = aberta ? 'Ver menos' : rotVer;
+      });
 
       // investimento e retorno: os mesmos números do módulo #/retorno (BD.resumoRetorno)
       var RR = BD.resumoRetorno();
@@ -328,7 +357,7 @@
       var f = [
         ['globo', R.fibraKm.texto, 'de fibra óptica municipal', R.fibraKm.fonte],
         ['wifi', BD.num(R.wifiPontos.valor), 'pontos de Wi&#8209;Fi público', R.wifiPontos.fonte],
-        ['camera', BD.num(R.cameras.valor), 'câmeras de monitoramento', R.cameras.fonte],
+        ['camera', BD.num(R.cameras.valor), 'câmeras no painel da SIT, cerca de ' + BD.num(R.cameras.gcm) + ' delas da GCM', R.cameras.fonte],
         ['usuarios', BD.num(R.populacao2024.valor), 'habitantes (estimativa 2024)', R.populacao2024.fonte]
       ];
       document.getElementById('faixa').innerHTML = f.map(function (x) {

@@ -370,7 +370,7 @@
       multiplo: 'R$ ' + num(c.mult, 1) + ' a R$ ' + num(m.mult, 1),
       base: 'Investimento de ' + mi(c.inv) + ' (conservador) a ' + mi(m.inv) + ' (meta) em 5 anos; retorno de ' + mi(c.ret) + ' a ' + mi(m.ret) + '.',
       cenarios: 'O conservador junta custo alto com ganho baixo; a meta, custo baixo com ganho alto.',
-      curta: 'Retorno de R$ ' + num(c.ret) + ' a ' + num(m.ret) + ' mi sobre R$ ' + num(c.inv) + ' a ' + num(m.inv) + ' mi investidos',
+      curta: 'Investimento de R$ ' + num(m.inv) + ' a ' + num(c.inv) + ' mi em 5 anos, retorno de R$ ' + num(c.ret) + ' a ' + num(m.ret) + ' mi',
       fontes: 'ISS, IPTU por drone, dívida ativa e compras'
     };
   }
