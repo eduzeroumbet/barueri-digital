@@ -34,25 +34,28 @@ a { color: var(--azul); text-decoration: none; }
 a:hover { text-decoration: underline; }
 h1, h2, h3, h4 { margin: 0 0 .4em; line-height: 1.2; letter-spacing: -.01em; }
 p { margin: 0 0 .8em; }
-button { font: inherit; cursor: pointer; }
-input, select, textarea { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+input, select, textarea { color: inherit; }
 .num { font-variant-numeric: tabular-nums; }
 
-/* Ícones */
-.ic { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.ic svg { width: 100%; height: 100%; }
+/* Ícones: 20px por padrão; contextos específicos ampliam com classes próprias */
+.ic { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 20px; height: 20px; }
+.ic svg { width: 100%; height: 100%; flex-shrink: 0; }
 
 /* Marca */
 .marca { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -.02em; color: inherit; }
 .marca:hover { text-decoration: none; }
 .marca-simbolo { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--azul), var(--verde)); display: grid; place-items: center; color: #fff; }
-.marca-simbolo svg { width: 20px; height: 20px; }
+.marca-simbolo .ic { width: 20px; height: 20px; }
 .marca small { display: block; font-weight: 500; font-size: 11px; opacity: .7; letter-spacing: 0; }
 
 /* Cartões */
 .cartao { background: var(--cartao); border-radius: var(--raio); box-shadow: var(--sombra); padding: 18px; position: relative; min-width: 0; }
 .cartao-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
-.cartao-topo h3 { margin: 0; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.cartao-topo h3 { margin: 0; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; }
+.cartao-topo h3 .ic { width: 18px; height: 18px; }
+.cartao-topo .selos { flex-shrink: 0; }
 .cartao-topo .sub { color: var(--texto-2); font-size: 13px; }
 
 /* Selos */
@@ -123,6 +126,7 @@ table.tabela { width: 100%; border-collapse: collapse; font-size: 13px; }
 .feed { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow: auto; }
 .feed-item { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 10px; background: #F8FAFC; font-size: 13px; animation: entra .4s ease; }
 .feed-item .ic { width: 30px; height: 30px; border-radius: 8px; padding: 6px; background: #fff; color: var(--azul); box-shadow: var(--sombra); }
+.feed-item > div:not(.acoes) { flex: 1; min-width: 0; }
 .feed-item .meta { color: var(--texto-3); font-size: 11.5px; }
 .feed-item strong { font-weight: 600; }
 .feed-item .acoes { margin-left: auto; display: flex; gap: 6px; align-items: center; }
@@ -145,7 +149,7 @@ table.tabela { width: 100%; border-collapse: collapse; font-size: 13px; }
 .modal .fechar { border: 0; background: #F1F5F9; width: 30px; height: 30px; border-radius: 8px; padding: 6px; }
 
 /* Leaflet */
-.mapa { height: 360px; border-radius: 10px; overflow: hidden; z-index: 0; background: #E5E7EB; }
+.mapa { height: 360px; min-height: 200px; border-radius: 10px; overflow: hidden; z-index: 0; background: #E5E7EB; }
 .leaflet-container { font-family: inherit; }
 .leaflet-popup-content { font-size: 13px; line-height: 1.45; margin: 10px 14px; }
 .leaflet-popup-content-wrapper { border-radius: 10px; }

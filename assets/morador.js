@@ -30,7 +30,7 @@
   function dataCurta(iso) { const d = new Date(iso + 'T12:00'); return DIAS_SEM[d.getDay()] + ', ' + BD.data(iso).slice(0, 5); }
   function isoDe(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function cab(titulo, sub, voltar) {
-    return `<div class="cabeca"><div class="linha">${voltar ? `<a class="voltar" href="${voltar}" aria-label="Voltar">${I('voltar')}</a>` : ''}<div style="flex:1"><h1>${titulo}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${voltar ? '' : `<span class="avatar" aria-label="Perfil">MS</span>`}</div></div>`;
+    return `<div class="cabeca"><div class="linha">${voltar ? `<a class="voltar" href="${voltar}" aria-label="Voltar">${I('voltar')}</a>` : ''}<div style="flex:1;min-width:0"><h2>${titulo}</h2>${sub ? `<p>${sub}</p>` : ''}</div>${voltar ? '' : `<span class="avatar" aria-label="Perfil">MS</span>`}</div></div>`;
   }
   function titulo(t, extra) { return `<div class="titulo-secao"><span>${t}</span>${extra || ''}</div>`; }
   function linhaTempo(etapa, datas) {
@@ -325,6 +325,7 @@
     return `${cab('Mais serviços', 'Tudo o que a prefeitura oferece')}
       <div class="cartao">${MAIS.map(m => `<a class="lista-item" href="#/mais/${m[0]}">${I(m[1], 'bola')}<div class="txt"><b>${m[2]}</b><span>${m[3]}</span></div>${I('seta')}</a>`).join('')}</div>
       <div class="cartao"><a class="lista-item" href="gestor.html">${I('grafico', 'bola')}<div class="txt"><b>Ver como gestor</b><span>Abrir o centro de comando</span></div>${I('seta')}</a>
+      <a class="lista-item" href="index.html">${I('casa', 'bola')}<div class="txt"><b>Voltar à capa</b><span>Conhecer a plataforma Barueri Digital</span></div>${I('seta')}</a>
       <button class="lista-item" id="sair" style="width:100%;border:0;background:none;text-align:left;padding-left:0">${I('sair', 'bola')}<div class="txt"><b>Sair</b><span>Encerrar a sessão simulada</span></div></button></div>`;
   };
 

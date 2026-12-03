@@ -66,8 +66,13 @@
     livro: '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5zM4 19.5A1.5 1.5 0 0 0 5.5 21H20"/>',
     selo: '<circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 7 5-2.5 5 2.5-1.5-7"/><path d="m9.5 9 1.8 1.8L14.8 7.5"/>'
   };
-  function icone(nome, cls) {
-    return '<span class="ic ' + (cls || '') + '" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (P[nome] || P.grade) + '</svg></span>';
+  // tamanho fixo (padrão 20px) nos atributos do SVG, para nunca crescer sem CSS; classes específicas ampliam
+  function svgIcone(nome, tam) {
+    var t = tam || 20;
+    return '<svg width="' + t + '" height="' + t + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (P[nome] || P.grade) + '</svg>';
+  }
+  function icone(nome, cls, tam) {
+    return '<span class="ic ' + (cls || '') + '" aria-hidden="true"' + (tam ? ' style="width:' + tam + 'px;height:' + tam + 'px"' : '') + '>' + svgIcone(nome, tam) + '</span>';
   }
   function hidratarIcones(raiz) {
     (raiz || document).querySelectorAll('[data-i]').forEach(function (el) {
@@ -75,7 +80,7 @@
       el.dataset.feito = '1';
       el.classList.add('ic');
       el.setAttribute('aria-hidden', 'true');
-      el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (P[el.dataset.i] || P.grade) + '</svg>';
+      el.innerHTML = svgIcone(el.dataset.i, +el.dataset.tam || 0);
     });
   }
 
@@ -336,5 +341,7 @@
     gerarDemanda: gerarDemanda, gerarDemandaSaude: gerarDemandaSaude, gerarPlaca: gerarPlaca, aCada: aCada, sortear: sortear,
     rotear: rotear
   };
+  // hidrata já o que foi lido (scripts ficam no fim do body), evitando salto de layout; o resto no DOMContentLoaded
+  hidratarIcones();
   document.addEventListener('DOMContentLoaded', function () { hidratarIcones(); });
 })(window);

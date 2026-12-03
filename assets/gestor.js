@@ -82,7 +82,7 @@
   function kpi(o) {
     return `<div class="cartao kpi ${o.cor || ''}"><div class="topo-k">${I(o.icone, 'k')}${o.selo || sim()}</div><div class="rot">${o.rot}</div><div class="val" ${o.id ? `id="${o.id}"` : ''}>${o.val}</div>${o.det ? `<div class="det">${o.det}</div>` : ''}</div>`;
   }
-  function cab(m, extra) { return `<div class="modulo-cab"><div><h2>${m.nome}</h2><p>${m.desc}</p></div>${extra || ''}</div>`; }
+  function cab(m, extra) { return `<div class="modulo-cab"><div><h1>${m.nome}</h1><p>${m.desc}</p></div>${extra || ''}</div>`; }
   function topoCartao(titulo, icone, direita) { return `<div class="cartao-topo"><h3>${icone ? I(icone) : ''}${titulo}</h3><div class="selos">${direita || ''}</div></div>`; }
   function pilulaPrio(p) { return `<span class="pilula ${p === 'alta' ? 'critico' : p === 'média' ? 'alerta' : 'neutro'}">${p}</span>`; }
   function itemOcorrencia(d) { return `<div class="feed-item">${I(d.icone)}<div><strong>${esc(d.categoria)}</strong> · ${esc(d.bairro)}<div class="meta">${d.protocolo} · ${d.canal} · ${d.hora}</div></div><div class="acoes">${pilulaPrio(d.prioridade)}</div></div>`; }
@@ -152,7 +152,7 @@
       <div class="kpis">
         ${kpi({ icone: 'moeda', rot: 'Arrecadação 2026 (jan a nov)', val: BD.compacto(arrec), det: 'Meta anual de receita tributária: ' + BD.compacto(R.receitaTributaria2026.valor), cor: 'verde' })}
         ${kpi({ icone: 'predio', rot: 'IPTU realizado em 2025', val: BD.pct(iptu.pct), det: BD.compacto(iptu.realizado) + ' de ' + BD.compacto(iptu.previsto), cor: 'ambar', selo: real(R.execucao2025.fonte) })}
-        ${kpi({ icone: 'lista', rot: 'Pedidos abertos (156)', val: BD.num(vivo.pedidosAbertos), id: 'k-pedidos', det: 'Atualiza a cada nova solicitação' })}
+        ${kpi({ icone: 'lista', rot: 'Pedidos abertos no 156', val: BD.num(vivo.pedidosAbertos), id: 'k-pedidos', det: 'Atualiza a cada nova solicitação' })}
         ${kpi({ icone: 'relogio', rot: 'Tempo médio de espera nas UBS', val: BD.num(media(S.ubs, u => u.espera), 0) + ' min', id: 'k-espera', det: 'Média das 22 unidades agora' })}
         ${kpi({ icone: 'wifi', rot: 'Escolas online', val: online + ' de ' + R.escolas.valor, det: BD.pct(online / R.escolas.valor * 100) + ' com link estável', cor: 'verde' })}
         ${kpi({ icone: 'alerta', rot: 'Alertas de trânsito ativos', val: BD.num(vivo.alertasTransito), id: 'k-transito', det: 'Câmeras LPR e ocorrências', cor: 'vermelho' })}
@@ -161,7 +161,7 @@
       </div>
       <div class="grade g21">
         <div class="cartao">${topoCartao('Mapa geral da cidade', 'mapa', sim())}<div id="cam-geral"></div><div id="mapa-geral" class="mapa" style="height:420px"></div></div>
-        <div class="cartao">${topoCartao('Ocorrências ao vivo', 'sino', '<span class="ao-vivo">ao vivo</span>' + sim())}<div class="feed" id="feed-geral" style="max-height:470px" aria-live="polite"></div></div>
+        <div class="cartao">${topoCartao('Ocorrências ao vivo', 'sino', '<span class="ao-vivo">ao vivo</span>' + sim())}<div class="feed feed-rola" id="feed-geral" style="max-height:470px" aria-live="polite"></div><a class="ver-todas" href="#/transito">Ver todas ${I('seta', '', 16)}</a></div>
       </div>
       <div class="grade g21" style="margin-top:16px">
         <div class="cartao">${topoCartao('Arrecadação mensal 2026', 'barras', sim())}<div class="graf"><canvas id="g-arrec" role="img" aria-label="Gráfico de barras da arrecadação mensal de 2026"></canvas></div></div>
@@ -735,7 +735,7 @@
     BD.destruirGraficos();
     area.innerHTML = M[mod.id](mod, r.sub);
     $('#titulo-modulo').textContent = mod.nome;
-    document.title = 'Barueri Digital | ' + mod.nome;
+    document.title = mod.id === 'visao' ? 'Barueri Digital, Centro de comando' : mod.nome + ' | Barueri Digital, Centro de comando';
     $$('.nav-item[data-m]').forEach(a => { const on = a.dataset.m === mod.id; a.classList.toggle('ativo', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     BD.hidratarIcones(area);
     depoisFns.splice(0).forEach(fn => fn());
