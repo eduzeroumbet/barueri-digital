@@ -139,10 +139,8 @@ a.lista-item { color: inherit; } a.lista-item:hover { text-decoration: none; bac
 .login h1 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
 .login p { color: rgba(255,255,255,.78); }
 .login .acoes { margin-top: 32px; display: grid; gap: 12px; }
-.btn-govbr { background: #fff; color: #1351B4; font-weight: 700; border-radius: 999px; padding: 14px; font-size: 16px; border: 0; display: block; width: 100%; text-align: center; }
-.btn-govbr .gov { font-weight: 800; letter-spacing: -.02em; }
-.btn-govbr .gov i { font-style: normal; color: #F9C10A; }
-.btn-govbr .gov u { text-decoration: none; color: #2A9D3F; }
+.login .btn { padding: 14px; font-size: 16px; }
+.login .nota-acesso { margin: -4px 0 0; font-size: 12.5px; text-align: center; }
 .login .aviso { font-size: 12px; color: rgba(255,255,255,.6); text-align: center; }
 /* celular: sem a coluna explicativa, a dica de protótipo aparece acima do botão de entrar */
 .login .dica-cel { display: none; margin: 0; font-size: 13px; font-weight: 600; color: #6EE7B7; text-align: center; }
