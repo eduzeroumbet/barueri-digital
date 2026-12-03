@@ -1,7 +1,8 @@
 /* Verificação no navegador do protótipo Barueri Digital (Playwright + Chromium). Uso: npm run test:navegador
  * Serve a pasta localmente e abre as rotas em 1440x900 e 390x844, direto pela URL e navegando pelo menu.
  * Falha com erro de console, gráfico vazio, mapa Leaflet sem tiles ou com tamanho errado, rolagem horizontal
- * botão ou chip cortado na borda do celular (390x844 e 360x740), último item do morador coberto pela barra inferior
+ * botão ou chip cortado na borda do celular (390x844 e 360x740), grade de módulos da capa fora de 1 coluna, KPI cortado,
+ * último item do morador coberto pela barra inferior
  * e com as regras da auditoria (placas mascaradas, bases somando 7, números do retorno iguais na capa e no gestor). */
 'use strict';
 const http = require('http');
@@ -276,6 +277,10 @@ const ESPECIFICAS = {
     const falhas = [];
     const robots = await page.evaluate(() => (document.querySelector('meta[name=robots]') || {}).content || '');
     if (robots !== 'noindex, nofollow') falhas.push('morador.html sem meta robots noindex, nofollow');
+    // botão de entrada sem imitar a marca gov.br
+    const ent = await page.evaluate(() => { const b = document.getElementById('entrar'); return { texto: b ? b.textContent.trim() : '', marca: !!document.querySelector('#login .gov, .btn-govbr'), nota: (document.querySelector('#login .nota-acesso') || {}).textContent || '' }; });
+    if (ent.texto !== 'Explorar o app (login simulado)' || ent.marca) falhas.push(`botão de entrada: "${ent.texto}"${ent.marca ? ' com a marca gov.br' : ''}`);
+    if (ent.nota !== 'Na versão real, o acesso será pelo gov.br.') falhas.push(`nota abaixo do botão de entrada: "${ent.nota}"`);
     const hash = await page.evaluate(() => location.hash);
     const t = await page.evaluate(() => document.getElementById('tela').innerText);
     if (hash === '' || hash === '#/inicio') {
@@ -337,6 +342,19 @@ async function checarLayoutCelular(page) {
     document.querySelectorAll('.ed-dados').forEach((d, i) => {
       const cols = getComputedStyle(d).gridTemplateColumns.split(' ').length;
       if (cols !== 1) falhas.push(`cartão de edital ${i + 1} com ${cols} colunas no celular`);
+    });
+    // capa: grade dos 17 módulos em uma coluna, sem estourar a largura
+    const grade = document.getElementById('grade-modulos');
+    if (grade) {
+      const cols = getComputedStyle(grade).gridTemplateColumns.split(' ').length;
+      if (cols !== 1) falhas.push(`grade de módulos da capa com ${cols} colunas no celular`);
+      if (grade.scrollWidth > grade.clientWidth + 1 || grade.getBoundingClientRect().right > iw + 1) falhas.push(`grade de módulos com rolagem horizontal: scrollWidth ${grade.scrollWidth} > ${grade.clientWidth}`);
+    }
+    // gestor: KPIs do topo com o valor em uma linha e nenhum texto cortado
+    document.querySelectorAll('.kpis .kpi').forEach(k => {
+      const v = k.querySelector('.val');
+      if (k.scrollWidth > k.clientWidth + 1 || (v && v.scrollWidth > v.clientWidth + 1)) falhas.push(`KPI cortado: "${(v || k).textContent.trim().slice(0, 30)}"`);
+      else if (v && v.getBoundingClientRect().height > parseFloat(getComputedStyle(v).lineHeight) * 1.5) falhas.push(`valor do KPI quebrado em mais de uma linha: "${v.textContent.trim().slice(0, 30)}"`);
     });
     document.querySelectorAll('#tela .op-item .txt b, #lista-editais .ed-dados b').forEach(b => {
       if (b.scrollWidth > b.clientWidth + 1) falhas.push(`texto espremido ou cortado: "${b.textContent.trim().slice(0, 30)}"`);

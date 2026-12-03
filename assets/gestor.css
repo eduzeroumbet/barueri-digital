@@ -342,3 +342,10 @@ ul.pauta-lista .ic { background: var(--verde-claro); color: #047857; }
   .ed-dados { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .edital h3, .edital p { overflow-wrap: anywhere; }
 }
+/* celular estreito: KPIs do topo em 2 colunas sem estourar; o valor encolhe com a tela em vez de quebrar */
+@media (max-width: 420px) {
+  .kpis { gap: 10px; }
+  .kpi { min-width: 0; padding: 14px 12px; }
+  .kpi .val { font-size: clamp(17px, 5.4vw, 21px); white-space: nowrap; }
+  .kpi .rot, .kpi .det { overflow-wrap: break-word; }
+}

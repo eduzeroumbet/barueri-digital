@@ -173,6 +173,8 @@
       .faixa .selo { display: flex; width: max-content; margin-top: 4px; }
     }
     @media (max-width: 560px) { .g5 { grid-template-columns: 1fr 1fr; } .cta { min-width: 0; width: 100%; } .faixa { grid-template-columns: 1fr; } }
+    /* celular estreito: módulos em uma coluna para títulos e descrições não ficarem espremidos */
+    @media (max-width: 420px) { #grade-modulos { grid-template-columns: minmax(0, 1fr); } }
   </style>
 </head>
 <body>
