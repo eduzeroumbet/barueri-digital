@@ -14,8 +14,19 @@
     pedidos: M.pedidos.map(p => Object.assign({}, p)),
     consulta: Object.assign({}, M.consulta),
     zonaAzul: null,
-    certidao: null
+    certidao: null,
+    avisos: S.avisosMorador.map(a => Object.assign({ lido: false }, a)),
+    filtroAviso: '',
+    prefs: {
+      temas: S.comunicacao.temas.map(t => t.tema).filter(t => ['Participação', 'Atos oficiais'].indexOf(t) < 0),
+      bairros: [M.bairro, 'Centro'],
+      cep: '06401-150',
+      canais: ['app', 'whatsapp']
+    }
   };
+  const ICONE_TEMA = {};
+  S.comunicacao.temas.forEach(t => { ICONE_TEMA[t.tema] = t.icone; });
+  const naoLidos = () => estado.avisos.filter(a => !a.lido).length;
   let limpezas = [];
   const depoisFns = [];
   function depois(fn) { depoisFns.push(fn); }
@@ -30,7 +41,12 @@
   function dataCurta(iso) { const d = new Date(iso + 'T12:00'); return DIAS_SEM[d.getDay()] + ', ' + BD.data(iso).slice(0, 5); }
   function isoDe(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function cab(titulo, sub, voltar) {
-    return `<div class="cabeca"><div class="linha">${voltar ? `<a class="voltar" href="${voltar}" aria-label="Voltar">${I('voltar')}</a>` : ''}<div style="flex:1;min-width:0"><h2>${titulo}</h2>${sub ? `<p>${sub}</p>` : ''}</div>${voltar ? '' : `<span class="avatar" aria-label="Perfil">MS</span>`}</div></div>`;
+    return `<div class="cabeca"><div class="linha">${voltar ? `<a class="voltar" href="${voltar}" aria-label="Voltar">${I('voltar')}</a>` : ''}<div style="flex:1;min-width:0"><h2>${titulo}</h2>${sub ? `<p>${sub}</p>` : ''}</div>${voltar ? '' : sino() + `<span class="avatar" aria-label="Perfil">MS</span>`}</div></div>`;
+  }
+  // sino de avisos com o contador de não lidos
+  function sino() {
+    const n = naoLidos();
+    return `<a class="sino-m" href="#/avisos" aria-label="Avisos: ${n} não ${n === 1 ? 'lido' : 'lidos'}">${I('sino')}<span class="badge-m${n ? '' : ' oculto'}" id="badge-avisos">${n}</span></a>`;
   }
   function titulo(t, extra) { return `<div class="titulo-secao"><span>${t}</span>${extra || ''}</div>`; }
   function linhaTempo(etapa, datas) {
@@ -81,6 +97,10 @@
         <a class="atalho" href="#/mais/wifi">${I('wifi')}Wi\u2011Fi Barueri</a>
         <a class="atalho" href="#/mais/mapa">${I('mapa')}Mapa</a>
         <a class="atalho" href="#/mais/ouvidoria">${I('megafone')}Ouvidoria</a>
+        <a class="atalho" href="#/avisos">${I('sino')}Avisos</a>
+        <a class="atalho" href="#/oportunidades">${I('maleta')}Oportunidades</a>
+        <a class="atalho" href="#/mais/servicos">${I('grade')}Serviços da cidade</a>
+        <a class="atalho" href="#/avisos/preferencias">${I('chuva')}Alertas do bairro</a>
       </div>
       ${titulo('Resumo', sim())}
       <div class="cartao">
@@ -328,13 +348,16 @@
     ['mapa', 'mapa', 'Mapa de serviços', 'UBS, escolas, Wi\u2011Fi e ecopontos'],
     ['transparencia', 'olho', 'Transparência', 'Orçamento e arrecadação da cidade'],
     ['ouvidoria', 'megafone', 'Ouvidoria', 'Elogios, sugestões e reclamações'],
-    ['wifi', 'wifi', 'Wi\u2011Fi Barueri', 'Pontos de internet grátis perto de você']
+    ['wifi', 'wifi', 'Wi\u2011Fi Barueri', 'Pontos de internet grátis perto de você'],
+    ['avisos', 'sino', 'Avisos', 'Alertas do seu bairro e preferências', '#/avisos'],
+    ['oportunidades', 'maleta', 'Oportunidades', 'Vagas, concursos, cursos e licitações', '#/oportunidades'],
+    ['servicos', 'grade', 'Serviços da cidade', 'Apps e portais da prefeitura num lugar só']
   ];
 
   telas.mais = function (sub) {
     if (sub && subtelas[sub]) return subtelas[sub]();
     return `${cab('Mais serviços', 'Tudo o que a prefeitura oferece')}
-      <div class="cartao">${MAIS.map(m => `<a class="lista-item" href="#/mais/${m[0]}">${I(m[1], 'bola')}<div class="txt"><b>${m[2]}</b><span>${m[3]}</span></div>${I('seta')}</a>`).join('')}</div>
+      <div class="cartao">${MAIS.map(m => `<a class="lista-item" href="${m[4] || '#/mais/' + m[0]}">${I(m[1], 'bola')}<div class="txt"><b>${m[2]}</b><span>${m[3]}</span></div>${I('seta')}</a>`).join('')}</div>
       <div class="cartao"><a class="lista-item" href="gestor.html">${I('grafico', 'bola')}<div class="txt"><b>Ver como gestor</b><span>Abrir o centro de comando</span></div>${I('seta')}</a>
       <a class="lista-item" href="index.html">${I('casa', 'bola')}<div class="txt"><b>Voltar à capa</b><span>Conhecer a plataforma Barueri Digital</span></div>${I('seta')}</a>
       <button class="lista-item" id="sair" style="width:100%;border:0;background:none;text-align:left;padding-left:0">${I('sair', 'bola')}<div class="txt"><b>Sair</b><span>Encerrar a sessão simulada</span></div></button></div>`;
@@ -449,7 +472,7 @@
       ${titulo('Arrecadação de impostos em 2025', real(ex.fonte))}
       <div class="cartao">${ex.itens.map(x => `<div style="padding:8px 0;border-bottom:1px solid #F1F5F9"><div class="linha entre"><b>${x.imposto}</b><span class="num ${x.pct >= 100 ? 'verde-t' : 'ambar-t'} forte">${BD.pct(x.pct)}</span></div><div class="barra" style="margin:6px 0"><span style="width:${Math.min(100, x.pct)}%;background:${x.pct >= 100 ? 'var(--verde)' : 'var(--ambar)'}"></span></div><span class="peq mut num">Realizado ${BD.brl(x.realizado, false)} de ${BD.brl(x.previsto, false)}</span></div>`).join('')}
         <div class="linha entre" style="margin-top:10px"><span class="mut">Receita de impostos realizada</span><b class="num">${BD.compacto(ex.receitaImpostosRealizada)}</b></div></div>
-      <div class="cartao"><div class="linha entre"><span class="mut">Dívida ativa (saldo 2024)</span>${real(R.dividaAtiva2024.fonte)}</div><div class="grande num" style="font-size:24px">R$ 227,3 milhões</div></div>
+      <div class="cartao"><div class="linha entre"><span class="mut">Dívida ativa (${R.dividaAtiva2025.data})</span>${real(R.dividaAtiva2025.fonte)}</div><div class="grande num" style="font-size:24px">R$ ${BD.num(R.dividaAtiva2025.bruto / 1e6, 1)} milhões</div><p class="peq mut" style="margin:4px 0 0">Estoque bruto. Descontada a provisão para perdas, ficam ${BD.compacto(R.dividaAtiva2025.liquido)} a receber.</p></div>
       <a class="btn sec bloco" href="gestor.html#/receita">Ver painel completo de receitas</a>`;
   };
 
@@ -483,6 +506,122 @@
       <a class="btn sec bloco" href="#/mais/mapa">Ver no mapa</a>`;
   };
 
+  // ---------- avisos ----------
+  telas.avisos = function (sub) {
+    if (sub === 'preferencias') return preferencias();
+    const temas = estado.avisos.map(a => a.tema).filter((t, i, l) => l.indexOf(t) === i);
+    const lista = estado.avisos.filter(a => !estado.filtroAviso || a.tema === estado.filtroAviso);
+    const n = naoLidos();
+    depois(() => {
+      $('#filtro-avisos').addEventListener('click', e => { const b = e.target.closest('[data-tema]'); if (b) { estado.filtroAviso = b.dataset.tema; render(); } });
+      $('#lista-avisos').addEventListener('click', e => {
+        const it = e.target.closest('[data-aviso]'); if (!it) return;
+        const a = estado.avisos.find(x => x.id === +it.dataset.aviso);
+        if (a && !a.lido) { a.lido = true; render(); }
+      });
+      $('#lista-avisos').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-aviso]')) { e.preventDefault(); e.target.click(); } });
+      $('#ler-todos').addEventListener('click', () => { estado.avisos.forEach(a => { a.lido = true; }); BD.toast('Todos os avisos marcados como lidos'); render(); });
+    });
+    return `${cab('Avisos', n ? `${n} não ${n === 1 ? 'lido' : 'lidos'}` : 'Tudo lido', '#/inicio')}
+      <div class="linha entre" style="flex-wrap:wrap;gap:8px;margin-bottom:10px"><button class="btn peq sec" id="ler-todos"${n ? '' : ' disabled'}>${I('check')} Marcar todos como lidos</button><a class="btn peq fantasma" href="#/avisos/preferencias">${I('filtro')} Preferências</a></div>
+      <div class="chips" id="filtro-avisos" role="group" aria-label="Filtrar por tema"><button type="button" class="chip${estado.filtroAviso ? '' : ' on'}" data-tema="">Todos</button>${temas.map(t => `<button type="button" class="chip${estado.filtroAviso === t ? ' on' : ''}" data-tema="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+      ${titulo('Para você e para o seu bairro', sim())}
+      <div id="lista-avisos">${lista.map(a => `<div class="cartao aviso-m${a.lido ? ' lido' : ''}${a.urgente ? ' urgente' : ''}" data-aviso="${a.id}" role="button" tabindex="0" aria-label="${esc(a.titulo)}${a.lido ? '' : ', não lido. Toque para marcar como lido'}">
+          ${I(ICONE_TEMA[a.tema] || 'sino', 'bola')}
+          <div class="txt"><div class="linha entre" style="gap:6px"><span class="tema-m">${esc(a.tema)}</span>${a.lido ? '<span class="peq mut">lido</span>' : '<span class="ponto-novo" aria-hidden="true"></span>'}</div>
+            <b>${esc(a.titulo)}</b><p>${esc(a.texto)}</p>
+            ${a.foto ? `<div class="foto-entrega"><span>${I('foto')}antes</span><span class="depois">${I('lampada')}depois</span></div>` : ''}
+            <span class="meta-m">${I('pino', '', 13)} ${esc(a.bairro)} · ${esc(a.hora)}</span></div>
+        </div>`).join('')}</div>
+      <p class="peq mut" style="margin:4px 2px 0">Toque em um aviso para marcar como lido.</p>`;
+  };
+
+  function preferencias() {
+    const P = estado.prefs;
+    const CANAIS = [['app', 'Notificação no app'], ['whatsapp', 'WhatsApp oficial'], ['sms', 'SMS'], ['email', 'E-mail']];
+    const marcar = (lista, v, on) => { const i = lista.indexOf(v); if (on && i < 0) lista.push(v); if (!on && i >= 0) lista.splice(i, 1); };
+    depois(() => {
+      $('#pref-temas').addEventListener('change', e => { const i = e.target.closest('input'); if (i && !i.disabled) marcar(P.temas, i.value, i.checked); });
+      $('#pref-bairros').addEventListener('change', e => { const i = e.target.closest('input'); if (i) marcar(P.bairros, i.value, i.checked); });
+      $('#pref-canais').addEventListener('change', e => { const i = e.target.closest('input'); if (i) marcar(P.canais, i.value, i.checked); });
+      $('#pref-cep').addEventListener('input', e => { P.cep = e.target.value; });
+      $('#pref-salvar').addEventListener('click', () => {
+        if (!/^\d{5}-?\d{3}$/.test(P.cep.trim())) { BD.toast('Informe um CEP válido, como 06401-150'); return; }
+        BD.toast(`Preferências salvas: ${P.temas.length + 1} temas, ${P.bairros.length} bairros, ${P.canais.length} canais`);
+      });
+      $('#descadastrar').addEventListener('click', e => {
+        e.preventDefault();
+        BD.modal('Descadastrar dos avisos', `<p>Você deixa de receber todos os avisos opcionais, em todos os canais.</p><p class="peq mut">Alertas da Defesa Civil sobre risco à vida continuam chegando no app.</p><button class="btn bloco" id="desc-ok">Confirmar descadastro</button>`, (corpo, fechar) => {
+          $('#desc-ok', corpo).addEventListener('click', () => { P.temas.length = 0; P.canais.splice(0, P.canais.length, 'app'); fechar(); BD.toast('Descadastro feito. Só alertas da Defesa Civil seguem ativos'); render(); });
+        });
+      });
+    });
+    const sw = (nome, valor, rot, on, extra) => `<label class="interruptor pref-linha"><span class="pref-rot">${rot}${extra ? `<small>${extra}</small>` : ''}</span><input type="checkbox" name="${nome}" value="${esc(valor)}"${on ? ' checked' : ''}${nome === 'pref-dc' ? ' disabled' : ''}></label>`;
+    return `${cab('Preferências de avisos', 'Escolha o que, onde e por onde', '#/avisos')}
+      ${titulo('Temas')}
+      <div class="cartao" id="pref-temas">${S.comunicacao.temas.map(t => t.tema === 'Defesa Civil'
+        ? sw('pref-dc', t.tema, I(t.icone, '', 18) + t.tema, true, 'Sempre ligado: alertas de risco à vida não podem ser desligados.')
+        : sw('pref-tema', t.tema, I(t.icone, '', 18) + t.tema, P.temas.indexOf(t.tema) >= 0)).join('')}</div>
+      ${titulo('Onde')}
+      <div class="cartao">
+        <div class="campo"><label for="pref-cep">CEP de casa</label><input id="pref-cep" inputmode="numeric" maxlength="9" value="${esc(P.cep)}"></div>
+        <span class="peq forte mut">Bairros que você acompanha</span>
+        <div class="chips-wrap" id="pref-bairros">${DADOS.bairros.map(b => `<label class="chip-chk"><input type="checkbox" value="${esc(b.nome)}"${P.bairros.indexOf(b.nome) >= 0 ? ' checked' : ''}><span>${esc(b.nome)}</span></label>`).join('')}</div>
+      </div>
+      ${titulo('Canais')}
+      <div class="cartao" id="pref-canais">${CANAIS.map(c => sw('pref-canal', c[0], c[1], P.canais.indexOf(c[0]) >= 0)).join('')}</div>
+      <button class="btn bloco" id="pref-salvar">${I('check')} Salvar preferências</button>
+      <div class="cartao lgpd">${I('escudo', 'bola')}<p class="peq" style="margin:0">Usamos seu CEP, bairros e contatos só para enviar os avisos que você escolheu (LGPD, Lei 13.709/2018). Nada é usado para propaganda. Você muda ou cancela quando quiser. <a href="#/avisos/preferencias" id="descadastrar">Descadastrar de todos os avisos opcionais</a></p></div>
+      <p class="peq mut" style="margin:0 2px">${sim()} Preferências de demonstração, guardadas só nesta sessão.</p>`;
+  }
+
+  // ---------- oportunidades ----------
+  telas.oportunidades = function (sub) {
+    const O = S.oportunidades, emp = sub === 'empresas';
+    const empregaMais = R.existentes.find(e => e.id === 'trabalho').servicos[0].url;
+    depois(() => {
+      $$('[data-candidatar]').forEach(b => b.addEventListener('click', () => { b.outerHTML = '<span class="pilula ok">enviado</span>'; BD.toast('Interesse registrado: ' + b.dataset.candidatar + ' (simulação)'); }));
+    });
+    const abas = `<div class="abas-m" role="tablist"><a role="tab" href="#/oportunidades" class="${emp ? '' : 'on'}" aria-selected="${!emp}">Para você</a><a role="tab" href="#/oportunidades/empresas" class="${emp ? 'on' : ''}" aria-selected="${emp}">Para empresas</a></div>`;
+    const item = (ic, t, sub2, botao) => `<div class="lista-item">${I(ic, 'bola')}<div class="txt"><b>${esc(t)}</b><span>${sub2}</span></div>${botao || ''}</div>`;
+    if (emp) {
+      return `${cab('Oportunidades', 'Licitações abertas da prefeitura', '#/mais')}${abas}
+        ${titulo('Licitações abertas', sim())}
+        ${O.licitacoes.map(l => `<div class="cartao">
+          <div class="linha entre" style="flex-wrap:wrap;gap:6px"><span class="peq mut num">${l.numero}</span><span class="pilula ok sem-ponto">ME/EPP · ${esc(l.mepp)}</span></div>
+          <b style="display:block;margin-top:6px">${esc(l.objeto)}</b>
+          <div class="linha entre peq" style="margin-top:6px;flex-wrap:wrap;gap:6px"><span class="mut">Valor estimado <b class="num">${BD.brl(l.valor, false)}</b></span><span class="mut">Sessão em ${BD.data(l.abertura)}</span></div>
+          <button class="btn peq sec" style="margin-top:10px" data-candidatar="${esc(l.numero)}">Quero receber o edital</button></div>`).join('')}
+        <div class="cartao info-m"><p class="peq" style="margin:0"><b>Selo ME/EPP (LC 123/2006):</b> licitação exclusiva para micro e pequenas empresas até R$ 80 mil por item (art. 48, I), cota de até 25% em bens divisíveis (art. 48, III) e preferência no desempate (art. 44).</p></div>`;
+    }
+    return `${cab('Oportunidades', 'Trabalho, estudo e cultura em Barueri', '#/mais')}${abas}
+      ${titulo('Vagas no Emprega+', sim())}
+      <div class="cartao">${O.vagas.map(v => item('maleta', v.titulo, `${esc(v.local)} · ${esc(v.detalhe)}${v.perfil ? ' · <b class="verde-t">combina com o seu perfil</b>' : ''}`, `<button class="btn peq sec" data-candidatar="${esc(v.titulo)}">Candidatar</button>`)).join('')}
+        <a class="btn fantasma bloco peq" style="margin-top:8px" href="${empregaMais}" target="_blank" rel="noopener">Abrir o Emprega+ Barueri ${I('externo', '', 16)}</a></div>
+      ${titulo('Concursos e processos seletivos', sim())}
+      <div class="cartao">${O.concursos.map(c => item('documento', c.titulo, `${esc(c.orgao)} · ${esc(c.detalhe)}`)).join('')}</div>
+      ${titulo('Cursos EAD gratuitos', sim())}
+      <div class="cartao">${O.cursos.map(c => item('livro', c.titulo, esc(c.detalhe), `<button class="btn peq sec" data-candidatar="${esc(c.titulo)}">Inscrever</button>`)).join('')}</div>
+      ${titulo('Chamamentos culturais', sim())}
+      <div class="cartao">${O.cultura.map(c => item('estrela', c.titulo, esc(c.detalhe))).join('')}</div>`;
+  };
+
+  // ---------- serviços que a prefeitura já oferece ----------
+  subtelas.servicos = function () {
+    const ORDEM = ['App Saúde Barueri', 'OUV Barueri', 'Aprova Digital', 'Barueri sem Papel', 'App Pais e Alunos', 'Emprega+ Barueri', 'Benfácil'];
+    const lista = [];
+    R.existentes.forEach(e => (e.servicos || []).forEach(s => lista.push(Object.assign({ icone: e.icone, fonte: e.fonte }, s))));
+    lista.sort((a, b) => ORDEM.indexOf(a.nome) - ORDEM.indexOf(b.nome));
+    depois(() => {
+      $$('[data-servico]').forEach(b => b.addEventListener('click', () => BD.toast(`No Barueri Digital, ${b.dataset.servico} abre aqui dentro, com o seu login gov.br (simulação)`)));
+    });
+    return `${cab('Serviços da cidade', 'O que a prefeitura já oferece, num só lugar', '#/mais')}
+      <div class="cartao info-m"><p class="peq" style="margin:0">Barueri não começa do zero. Estes serviços já existem; o Barueri Digital junta todos num só app, com o mesmo login.</p></div>
+      <div class="cartao">${lista.map(s => `<div class="lista-item servico-m">${I(s.icone, 'bola')}<div class="txt"><b>${esc(s.nome)}</b><span>${esc(s.desc)}</span><span class="linha" style="gap:6px;flex-wrap:wrap;margin-top:4px"><span class="pilula info sem-ponto">integrado ao Barueri Digital</span>${real(s.fonte)}</span></div>
+        ${s.url ? `<a class="btn peq sec" href="${s.url}" target="_blank" rel="noopener" aria-label="Abrir ${esc(s.nome)} (site oficial)">Abrir ${I('externo', '', 14)}</a>` : `<button class="btn peq sec" data-servico="${esc(s.nome)}">Abrir</button>`}</div>`).join('')}</div>
+      <p class="peq mut" style="margin:0 2px">Integração proposta: os botões com seta levam ao site oficial de hoje.</p>`;
+  };
+
   // ---------- render ----------
   const tela = $('#tela');
   function render() {
@@ -493,7 +632,8 @@
     depoisFns.length = 0;
     BD.destruirGraficos();
     tela.innerHTML = `<div class="tela">${telas[rota](h[1])}</div>`;
-    $$('.aba').forEach(a => { const on = a.dataset.aba === rota; a.classList.toggle('ativa', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    const abaAtiva = rota === 'avisos' || rota === 'oportunidades' ? 'mais' : rota;
+    $$('.aba').forEach(a => { const on = a.dataset.aba === abaAtiva; a.classList.toggle('ativa', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     BD.hidratarIcones(tela);
     depoisFns.splice(0).forEach(fn => fn());
     const sair = $('#sair');

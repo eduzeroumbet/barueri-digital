@@ -67,7 +67,14 @@
     selo: '<circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 7 5-2.5 5 2.5-1.5-7"/><path d="m9.5 9 1.8 1.8L14.8 7.5"/>',
     drone: '<rect x="9.5" y="9.5" width="5" height="5" rx="1.2"/><path d="m9.5 9.5-3-3M14.5 9.5l3-3M9.5 14.5l-3 3M14.5 14.5l3 3"/><circle cx="5.5" cy="5.5" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
     retorno: '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/><path d="M12 8.5v7M14 10c-.3-.6-1-1-2-1-1.1 0-2 .6-2 1.4 0 1.9 4 1 4 2.9 0 .8-.9 1.4-2 1.4-1 0-1.7-.4-2-1"/>',
-    agilidade: '<circle cx="12" cy="13.5" r="8"/><path d="M10 2.5h4M12 2.5v3M18.5 6.5 20 5"/><path d="m12.8 9.5-2.6 4.2h3.6l-2.6 4.2"/>'
+    agilidade: '<circle cx="12" cy="13.5" r="8"/><path d="M10 2.5h4M12 2.5v3M18.5 6.5 20 5"/><path d="m12.8 9.5-2.6 4.2h3.6l-2.6 4.2"/>',
+    radar: '<circle cx="12" cy="12" r="9"/><path d="M12 7a5 5 0 1 0 5 5"/><path d="m12 12 6.4-6.4"/><circle cx="12" cy="12" r="1"/>',
+    mensagem: '<path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-5 4v-4a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 5 4.5z"/><path d="M8 9h8M8 12.5h5"/>',
+    chuva: '<path d="M7 15a4.5 4.5 0 1 1 1.1-8.9A5.5 5.5 0 0 1 18.5 8a3.5 3.5 0 0 1-.5 7z"/><path d="m8 18-1 2.5M12 18l-1 2.5M16 18l-1 2.5"/>',
+    maleta: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12.5h18M11 12.5v2h2v-2"/>',
+    celular: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+    carimbo: '<path d="M9.5 3.5h5l-1 6.5h-3z"/><path d="M5 13.5a3.5 3.5 0 0 1 3.5-3.5h7a3.5 3.5 0 0 1 3.5 3.5V16H5zM4 20.5h16"/>',
+    externo: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'
   };
   // tamanho fixo (padrão 20px) nos atributos do SVG, para nunca crescer sem CSS; classes específicas ampliam
   function svgIcone(nome, tam) {

@@ -102,6 +102,14 @@ input, select, textarea { color: inherit; }
 .entrada, .campo input, .campo select, .campo textarea { border: 1px solid var(--borda); border-radius: 10px; padding: 9px 12px; background: #fff; outline: none; width: 100%; }
 .entrada:focus, .campo input:focus, .campo select:focus, .campo textarea:focus { border-color: var(--azul); box-shadow: 0 0 0 3px rgba(29, 78, 216, .15); }
 
+/* Interruptor (liga e desliga) */
+.interruptor { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.interruptor input { appearance: none; -webkit-appearance: none; width: 38px; height: 22px; background: #CBD5E1; border-radius: 99px; position: relative; cursor: pointer; transition: background .2s; margin: 0; flex-shrink: 0; }
+.interruptor input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; background: #fff; border-radius: 50%; transition: transform .2s; }
+.interruptor input:checked { background: var(--verde); }
+.interruptor input:checked::after { transform: translateX(16px); }
+.interruptor input:disabled { cursor: not-allowed; opacity: .7; }
+
 /* Tabelas */
 .tabela-barra { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
 .tabela-barra .entrada { max-width: 260px; padding: 7px 12px; font-size: 13.5px; }

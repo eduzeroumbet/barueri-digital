@@ -41,7 +41,8 @@
       ],
       receitaImpostosRealizada: 3189469236
     },
-    dividaAtiva2024: { valor: 227300000, fonte: 'Radar Municipal Evoluta (saldo 2024, a confirmar no balanço)' },
+    // estoque em 31/12/2025: bruto = tributária + não tributária (aprox.); líquido = bruto menos a provisão para perdas
+    dividaAtiva2025: { bruto: 343083000, tributaria: 307101498.57, naoTributaria: 35981175.73, provisaoPerdas: 219916003.30, liquido: 123166671.00, data: '31/12/2025', fonte: 'DCA 2025, Siconfi (Tesouro Nacional)' },
     escolas: { valor: 107, fonte: 'Prefeitura de Barueri, fev/2026' },
     estudantes: { valor: 62261, fonte: 'Prefeitura de Barueri, fev/2026' },
     ubs: { valor: 22, fonte: 'Prefeitura de Barueri, abr/2026' },
@@ -79,7 +80,37 @@
         { tema: 'Iluminação pública', total: 144 }
       ]
     },
-    chulaVista: { chegadaSeg: 148, pctSemViatura: 25, fonte: 'Polícia de Chula Vista (EUA)' }
+    chulaVista: { chegadaSeg: 148, pctSemViatura: 25, fonte: 'Polícia de Chula Vista (EUA)' },
+
+    // o que a Prefeitura já oferece e o que o Barueri Digital acrescenta (servicos: atalhos no app do morador)
+    existentes: [
+      { id: 'app', nome: 'App Barueri', icone: 'celular', faz: 'Contribuições e pedidos de zeladoria; mais de 100 mil downloads', fonte: 'Google Play, App Barueri (atualizado em 4/2/2025)', acrescenta: 'Pedido com foto, mapa, prazo e aviso a cada etapa' },
+      { id: 'ouv', nome: 'OUV Barueri', icone: 'megafone', faz: 'Ouvidoria: 11.179 manifestações em 2025, 55% respondidas após 15 dias', fonte: 'Relatório Anual 2025 da Ouvidoria Geral do Município de Barueri', acrescenta: 'Triagem automática e alerta de prazo',
+        servicos: [{ nome: 'OUV Barueri', desc: 'Ouvidoria: elogios, sugestões e reclamações' }] },
+      { id: 'saude', nome: 'App Saúde Barueri / SissOnline e Command Center NIB', icone: 'coracao', faz: 'Agendamento, prontuário, biometria e e-Gov desde jun/2026; Command Center NIB desde set/2026', fonte: 'Prefeitura de Barueri, Secretaria de Saúde (jun/2026 e set/2026)', acrescenta: 'Fila e espera por UBS no app e saúde no mapa da cidade',
+        servicos: [{ nome: 'App Saúde Barueri', desc: 'Agendamento, prontuário e biometria (SissOnline)' }] },
+      { id: 'tributos', nome: 'Tributos on-line', icone: 'moeda', faz: '2ª via do IPTU, certidões e Pix só pelo QR Code da guia; PPIPA até 31/12/2026 (Lei 3.261/2026)', fonte: 'Portal de Tributos da Prefeitura de Barueri e Lei Municipal 3.261/2026', acrescenta: 'Pix no app sem guia, régua de cobrança e malha fina' },
+      { id: 'aprova', nome: 'Aprova Digital', icone: 'predio', faz: 'Alvarás, habite-se e certidões on-line, desde 24/8/2026', fonte: 'Prefeitura de Barueri, lançamento do Aprova Digital (24/8/2026)', acrescenta: 'Cruzar o aprovado com o construído usando o drone',
+        servicos: [{ nome: 'Aprova Digital', desc: 'Alvarás, habite-se e certidões de obra', url: 'https://barueri.aprova.com.br' }] },
+      { id: 'sempapel', nome: 'Portal de Atendimento Barueri sem Papel e Balcão gov.br', icone: 'documento', faz: 'Protocolo digital e Balcão gov.br no Ganha Tempo (mai/2026)', fonte: 'Prefeitura de Barueri, notícia de mai/2026', acrescenta: 'Tudo num app só, com login gov.br',
+        servicos: [{ nome: 'Barueri sem Papel', desc: 'Protocolo e atendimento digital', url: 'https://solarbpm.barueri.sp.gov.br/atendimento' }] },
+      { id: 'educacao', nome: 'App Pais e Alunos e intenção de matrícula on-line', icone: 'escola', faz: 'Vida escolar no celular, matrícula on-line e 30 mil Chromebooks na rede', fonte: 'Prefeitura de Barueri, Secretaria de Educação', acrescenta: 'Monitor de link das 107 escolas e ônibus escolar no mapa',
+        servicos: [{ nome: 'App Pais e Alunos', desc: 'Boletim, frequência e intenção de matrícula' }] },
+      { id: 'smart', nome: 'Smart Barueri', icone: 'camera', faz: 'Cerca de 750 câmeras da GCM em 2025; mais 1.016 em estudo até 2027', fonte: 'Prefeitura de Barueri, Secretaria de Segurança (2025)', acrescenta: 'Bases de drone 24h acionadas pelo Smart Barueri' },
+      { id: 'defesa', nome: 'Defesa Civil: SMS 40199 e WhatsApp por CEP', icone: 'chuva', faz: 'Alerta de risco por SMS (40199) e WhatsApp, cadastrado pelo CEP', fonte: 'Defesa Civil de Barueri e Defesa Civil do Estado de São Paulo', acrescenta: 'Alerta por bairro no app, somado aos canais atuais' },
+      { id: 'trabalho', nome: 'Benfácil recarga pelo WhatsApp e Emprega+ Barueri', icone: 'maleta', faz: 'Recarga do Benfácil pelo WhatsApp (mai/2026) e vagas no Emprega+ (jul/2026)', fonte: 'Prefeitura de Barueri, notícias de mai/2026 e jul/2026', acrescenta: 'Vaga e curso por perfil no app',
+        servicos: [{ nome: 'Emprega+ Barueri', desc: 'Vagas de emprego e cadastro de currículo', url: 'https://servicos.barueri.sp.gov.br/empregamaisbarueri/' }, { nome: 'Benfácil', desc: 'Recarga do cartão de transporte pelo WhatsApp' }] },
+      { id: 'noticias', nome: 'Canal de notícias no WhatsApp', icone: 'mensagem', faz: 'Notícias da prefeitura para todos, desde jun/2025', fonte: 'Prefeitura de Barueri, notícia de jun/2025', acrescenta: 'Aviso pessoal por bairro, tema e perfil' },
+      { id: 'transparencia', nome: 'Portal da Transparência, Portal de Compras e PCA 2026', icone: 'olho', faz: 'Emendas, contratos, editais e Plano de Contratações Anual 2026 publicados', fonte: 'Portal da Transparência e Portal de Compras da Prefeitura de Barueri', acrescenta: 'Alerta de risco e radar de editais' },
+      { id: 'juridico', nome: 'Secretaria de Negócios Jurídicos', icone: 'livro', faz: 'Estrutura da advocacia pública municipal (LC 590/2025)', fonte: 'Lei Complementar Municipal 590/2025', acrescenta: 'Jurídico integrado: dívida ativa, prazos e pareceres num painel' }
+    ],
+
+    // editais com dados públicos verificados (o restante do radar é simulado)
+    editaisReais: [
+      { id: 'ppp', titulo: 'Chamamento federal para estruturar PPPs de iluminação pública e cidades inteligentes', orgao: 'Ministério das Cidades e Caixa (FEP Caixa)', area: 'Cidades inteligentes', valor: 50000000, valorTexto: 'até R$ 50 milhões para estudos e modelagem', requisito: 'Municípios com 80 mil habitantes ou mais', elegivel: true, prazo: '2026-12-04', prazoTexto: '1ª janela até 4/12/2026; fila reaberta a cada 180 dias', fonte: 'Ministério das Cidades, notícia MCID n. 2433' },
+      { id: 'pac', titulo: 'Novo PAC Seleções 2026', orgao: 'Ministério das Cidades', area: 'Infraestrutura e drenagem', valor: null, valorTexto: 'Drenagem e prevenção de desastres, mobilidade e renovação de frota', requisito: 'Seleção por eixo, conforme edital', prazo: null, prazoTexto: 'conferir no edital', fonte: 'gov.br/cidades/pt-br/novo-pac-selecoes-2026' },
+      { id: 'fehidro', titulo: 'FEHIDRO Bacia do Alto Tietê', orgao: 'FEHIDRO, Comitê da Bacia do Alto Tietê', area: 'Meio ambiente e água', valor: null, valorTexto: 'Recursos para projetos de recursos hídricos', requisito: 'Indicação pelo comitê da bacia', prazo: '2026-01-30', prazoTexto: 'ciclo 2026 encerrado em 30/1/2026; preparar o ciclo 2027', fonte: 'Comitê da Bacia do Alto Tietê' }
+    ]
   };
 
   // ---------- bairros (centros aproximados, uso ilustrativo) ----------
@@ -654,6 +685,154 @@
   });
   entregas.sort(function (a, b) { return b.data.localeCompare(a.data); });
 
+  // =====================================================================
+  // Jurídico integrado, editais e central de avisos. TERCEIRO gerador
+  // (outra semente): nada do que foi gerado acima muda.
+  // =====================================================================
+  var rnd3 = mulberry32(20261204);
+  function entre3(a, b) { return a + rnd3() * (b - a); }
+  function inteiro3(a, b) { return Math.floor(entre3(a, b + 1)); }
+  function escolha3(lista) { return lista[Math.floor(rnd3() * lista.length)]; }
+  var PROCURADORES = ['Dra. Helena Couto', 'Dr. Paulo Nogueira', 'Dra. Simone Vidal', 'Dr. Ricardo Amaral', 'Dra. Beatriz Lobo'];
+
+  // ---------- jurídico: funil da cobrança (STF Tema 1.184 e Resolução CNJ 547/2024) ----------
+  // a etapa 1 usa o estoque bruto real; a distribuição pelas etapas é simulada
+  var funilCobranca = [
+    { etapa: 'Inscrita em dívida ativa', icone: 'documento', qtd: 41380, valor: reais.dividaAtiva2025.bruto, regra: 'Crédito vencido e não pago, com CDA emitida' },
+    { etapa: 'Aviso no app e no WhatsApp', icone: 'mensagem', qtd: 33910, valor: 214600000, regra: 'Tentativa de solução administrativa (CNJ 547, art. 2º)' },
+    { etapa: 'Proposta de acordo com Pix', icone: 'pix', qtd: 12450, valor: 96800000, regra: 'Parcelamento com desconto no PPIPA, até 31/12/2026 (Lei 3.261/2026)' },
+    { etapa: 'Protesto da CDA', icone: 'carimbo', qtd: 6120, valor: 71200000, regra: 'Protesto antes de ajuizar (CNJ 547, art. 3º)' },
+    { etapa: 'Execução seletiva', icone: 'martelo', qtd: 1180, valor: 58400000, regra: 'Só créditos com chance real de recuperação (STF Tema 1.184)' }
+  ];
+  var extincao = [];
+  for (i = 0; i < 24; i++) {
+    var citado = rnd3() < 0.4;
+    var valorAj = Math.round(entre3(380, 9800) * 100) / 100;
+    var mesesParado = inteiro3(13, 58);
+    var acao = valorAj < 1500 ? 'desistir' : (citado ? 'propor acordo' : 'protestar');
+    extincao.push({
+      numero: pad(inteiro3(1000000, 9999999), 7) + '-' + pad(inteiro3(10, 99), 2) + '.' + escolha3(['2018', '2019', '2020', '2021', '2022']) + '.8.26.0068',
+      tributo: escolha3(['IPTU', 'IPTU', 'ISS', 'Taxa de licença', 'Multa administrativa']),
+      valorAjuizamento: valorAj,
+      motivo: citado ? 'citado, sem bens penhoráveis' : 'sem citação',
+      mesesParado: mesesParado,
+      acao: acao,
+      procurador: escolha3(PROCURADORES)
+    });
+  }
+  var intimacoes = [
+    { processo: '1004872-31.2026.8.26.0068', assunto: 'Embargos à execução fiscal de ISS', dias: 2, valor: 1840000 },
+    { processo: '1011935-08.2025.8.26.0068', assunto: 'Ação civil pública: vagas em creche', dias: 4, valor: 0 },
+    { processo: '0003318-77.2024.5.02.0201', assunto: 'Reclamação trabalhista de terceirizado', dias: 6, valor: 212500 },
+    { processo: '1020417-62.2026.8.26.0068', assunto: 'Mandado de segurança contra edital de pregão', dias: 9, valor: 4300000 },
+    { processo: '1008801-15.2026.8.26.0068', assunto: 'Repetição de indébito de ITBI', dias: 12, valor: 386000 },
+    { processo: '1015520-90.2025.8.26.0068', assunto: 'Indenização por queda em calçada', dias: 15, valor: 95000 }
+  ];
+  intimacoes.forEach(function (x) { x.prazo = dataMais(x.dias); x.procurador = escolha3(PROCURADORES); });
+  var apontamentosTCE = [
+    { processo: 'TC-014827.989.26', assunto: 'Contas anuais 2025: ressalva sobre provisão da dívida ativa', prazo: dataMais(8), origem: 'TCE-SP' },
+    { processo: 'Audesp, balancete de novembro', assunto: 'Envio do balancete contábil mensal', prazo: dataMais(12), origem: 'Audesp' },
+    { processo: 'TC-021903.989.26', assunto: 'Representação contra edital de transporte escolar', prazo: dataMais(5), origem: 'TCE-SP' },
+    { processo: 'Audesp, fase IV', assunto: 'Atualização de contratos e execução contratual', prazo: dataMais(19), origem: 'Audesp' }
+  ];
+  var normas = [
+    { fonte: 'DOU', data: dataMais(-1), titulo: 'Ato do Comitê Gestor do IBS sobre a transição do ISS (LC 214/2025)', resumo: 'Define cronograma e leiaute para os municípios enviarem dados do ISS ao Comitê Gestor do IBS.', secretaria: 'Fazenda' },
+    { fonte: 'DOU', data: dataMais(-2), titulo: 'Portaria do Ministério das Cidades sobre PPPs de iluminação pública', resumo: 'Detalha documentos para entrar na fila de estruturação com apoio do FEP Caixa.', secretaria: 'Serviços Municipais' },
+    { fonte: 'DOE-SP', data: dataMais(-1), titulo: 'Deliberação do TCE-SP sobre envio de dados ao Audesp em 2027', resumo: 'Muda prazos de envio de contratos e de atos de pessoal a partir de janeiro.', secretaria: 'Administração' },
+    { fonte: 'DOE-SP', data: dataMais(-3), titulo: 'Resolução estadual da Defesa Civil sobre o plano de chuvas de verão', resumo: 'Municípios devem atualizar o plano de contingência e o cadastro de áreas de risco.', secretaria: 'Defesa Civil' },
+    { fonte: 'Jornal Oficial de Barueri', data: dataMais(-1), titulo: 'Decreto municipal sobre teletrabalho de servidores', resumo: 'Fixa regras de metas e de controle de jornada no trabalho remoto.', secretaria: 'Administração' },
+    { fonte: 'SAPL da Câmara', data: dataMais(-2), titulo: 'Projeto de lei sobre calçadas acessíveis', resumo: 'Proprietário notificado terá 90 dias para adequar a calçada; segue para segunda votação.', secretaria: 'Obras' }
+  ];
+
+  // ---------- editais: oportunidades simuladas, PCA e prazos legais ----------
+  var editais = [
+    { titulo: 'Equipamentos para UBS e atenção especializada', orgao: 'Ministério da Saúde', area: 'Saúde', valor: 3200000, prazo: dataMais(26), aderencia: 88, status: 'em preparação', responsavel: 'Secretaria de Saúde' },
+    { titulo: 'Ônibus escolar e mobiliário pelo PAR', orgao: 'FNDE', area: 'Educação', valor: 4800000, prazo: dataMais(41), aderencia: 76, status: 'triagem', responsavel: 'Secretaria de Educação' },
+    { titulo: 'Inovação aberta em serviços públicos digitais', orgao: 'Finep', area: 'Inovação', valor: 2500000, prazo: dataMais(18), aderencia: 92, status: 'proposta enviada', responsavel: 'Inovação e Tecnologia' },
+    { titulo: 'Financiamento para iluminação LED e eficiência energética', orgao: 'Desenvolve SP', area: 'Cidades inteligentes', valor: 12000000, prazo: dataMais(60), aderencia: 81, status: 'triagem', responsavel: 'Fazenda' },
+    { titulo: 'Emenda parlamentar para custeio da atenção básica', orgao: 'Emenda parlamentar federal', area: 'Saúde', valor: 1500000, prazo: dataMais(9), aderencia: 70, status: 'aguardando indicação', responsavel: 'Gabinete' },
+    { titulo: 'Corredores de ônibus e terminais', orgao: 'Ministério das Cidades', area: 'Mobilidade', valor: 18000000, prazo: dataMais(52), aderencia: 64, status: 'triagem', responsavel: 'Mobilidade Urbana' }
+  ];
+  var MESES_PCA = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  var pca = MESES_PCA.map(function (mes) { return { mes: mes, itens: inteiro3(6, 24), valor: Math.round(entre3(8, 64)) * 1e6 }; });
+  var prazosLegais = [
+    { obrigacao: 'RREO 6º bimestre 2026', sistema: 'Siconfi', prazo: '2027-01-30', status: 'ok', detalhe: 'Relatório Resumido da Execução Orçamentária' },
+    { obrigacao: 'RGF 3º quadrimestre 2026', sistema: 'Siconfi', prazo: '2027-01-30', status: 'ok', detalhe: 'Relatório de Gestão Fiscal' },
+    { obrigacao: 'DCA 2026', sistema: 'Siconfi', prazo: '2027-04-30', status: 'ok', detalhe: 'Declaração de Contas Anuais' },
+    { obrigacao: 'Balancete de novembro', sistema: 'Audesp', prazo: dataMais(12), status: 'alerta', detalhe: 'Prestação de contas mensal ao TCE-SP' },
+    { obrigacao: 'SIOPS 6º bimestre 2026', sistema: 'SIOPS', prazo: '2027-01-30', status: 'ok', detalhe: 'Aplicação mínima em saúde' },
+    { obrigacao: 'SIOPE 6º bimestre 2026', sistema: 'SIOPE', prazo: '2027-01-30', status: 'alerta', detalhe: 'Aplicação mínima em educação; 2 escolas sem dado de despesa' },
+    { obrigacao: 'Certidão de regularidade do FGTS', sistema: 'CAUC', prazo: dataMais(6), status: 'critico', detalhe: 'Vence antes da assinatura de convênio previsto' }
+  ];
+
+  // ---------- central de avisos ----------
+  var TEMAS_AVISO = [
+    { tema: 'Defesa Civil', icone: 'chuva', optin: 1, divulgacao: false },
+    { tema: 'Trânsito', icone: 'carro', optin: 0.72, divulgacao: false },
+    { tema: 'Tributos', icone: 'moeda', optin: 0.64, divulgacao: false },
+    { tema: 'Saúde', icone: 'coracao', optin: 0.81, divulgacao: false },
+    { tema: 'Educação', icone: 'escola', optin: 0.46, divulgacao: false },
+    { tema: 'Obras no bairro', icone: 'obra', optin: 0.69, divulgacao: true },
+    { tema: 'Oportunidades', icone: 'maleta', optin: 0.38, divulgacao: false },
+    { tema: 'Participação', icone: 'usuarios', optin: 0.33, divulgacao: true },
+    { tema: 'Atos oficiais', icone: 'documento', optin: 0.29, divulgacao: false }
+  ];
+  var cadastrados = BAIRROS.map(function (b) { return { bairro: b.nome, moradores: Math.round(entre3(4200, 14800) / 10) * 10 }; });
+  var historicoAvisos = [
+    { quando: '03/12 13:40', tema: 'Defesa Civil', titulo: 'Chuva forte com risco perto do Rio Tietê', bairros: 'Centro, Jardim Silveira, Aldeia de Barueri', canais: 'app, WhatsApp, SMS', enviados: 29390, entregues: 98.6, lidos: 71.2 },
+    { quando: '03/12 07:15', tema: 'Trânsito', titulo: 'Faixa interditada na Av. Henriqueta Mendes Guerra', bairros: 'Jardim Belval, Centro', canais: 'app, WhatsApp', enviados: 15930, entregues: 99.1, lidos: 54.8 },
+    { quando: '02/12 18:00', tema: 'Tributos', titulo: 'PPIPA termina em 31/12', bairros: 'Todos os bairros', canais: 'app, e-mail', enviados: 96410, entregues: 97.4, lidos: 38.5 },
+    { quando: '02/12 10:30', tema: 'Obras no bairro', titulo: 'Recapeamento na Rua das Palmeiras', bairros: 'Jardim Belval', canais: 'app', enviados: 6220, entregues: 99.5, lidos: 62.1 },
+    { quando: '01/12 16:45', tema: 'Educação', titulo: 'Intenção de matrícula on-line até 12/12', bairros: 'Todos os bairros', canais: 'app, WhatsApp, e-mail', enviados: 38760, entregues: 98.2, lidos: 57.3 },
+    { quando: '01/12 09:00', tema: 'Oportunidades', titulo: '214 vagas novas no Emprega+', bairros: 'Todos os bairros', canais: 'app, WhatsApp', enviados: 29840, entregues: 98.9, lidos: 44.6 },
+    { quando: '30/11 11:20', tema: 'Saúde', titulo: 'Vacinação contra influenza no sábado', bairros: 'Parque Viana, Jardim Mutinga', canais: 'app, SMS', enviados: 9870, entregues: 96.8, lidos: 49.9 }
+  ];
+
+  // ---------- avisos do morador (Jardim Belval) ----------
+  var avisosMorador = [
+    { id: 1, tema: 'Defesa Civil', titulo: 'Alerta de chuva forte', texto: 'Chuva forte entre 15h e 21h, com risco de alagamento nas áreas baixas perto do Rio Tietê. Evite atravessar ruas alagadas. Emergência: 199.', bairro: 'Região do Rio Tietê', hora: 'hoje, 13:40', urgente: true },
+    { id: 2, tema: 'Trânsito', titulo: 'Faixa interditada', texto: 'Faixa da direita da Av. Henriqueta Mendes Guerra fechada até 18h para obra de drenagem. Use a Estrada dos Romeiros.', bairro: 'Jardim Belval', hora: 'hoje, 07:15' },
+    { id: 3, tema: 'Tributos', titulo: 'IPTU: o PPIPA termina em 31/12', texto: 'Regularize débitos com desconto de juros e multa até 31/12/2026 (Lei 3.261/2026). Pague com Pix aqui no app, sem guia.', bairro: 'Toda a cidade', hora: 'ontem, 18:00' },
+    { id: 4, tema: 'Saúde', titulo: 'Lembrete de consulta', texto: 'Clínico geral com Dr. Henrique Lacerda na segunda, 07/12, às 09:20, na UBS Jardim Belval. Leve documento com foto.', bairro: 'UBS Jardim Belval', hora: 'ontem, 09:00' },
+    { id: 5, tema: 'Educação', titulo: 'Prazo da intenção de matrícula', texto: 'A intenção de matrícula on-line para 2027 vai até 12/12. Faça pelo App Pais e Alunos ou pela tela Educação.', bairro: 'Toda a cidade', hora: '01/12, 16:45' },
+    { id: 6, tema: 'Obras no bairro', titulo: 'Recapeamento na sua rua amanhã', texto: 'Rua das Palmeiras recebe asfalto novo amanhã, das 7h às 17h. Deixe o carro fora da rua até as 7h.', bairro: 'Jardim Belval', hora: '02/12, 10:30' },
+    { id: 7, tema: 'Obras no bairro', titulo: 'Você pediu, a prefeitura fez', texto: 'Seu pedido 156-2026-084512 foi concluído: lâmpadas trocadas por LED na Rua das Palmeiras, 230.', bairro: 'Jardim Belval', hora: '30/11, 15:10', foto: true },
+    { id: 8, tema: 'Oportunidades', titulo: 'Vaga no Emprega+ para o seu perfil', texto: 'Assistente administrativo em Alphaville, 44h semanais, salário de R$ 2.450. Candidate-se pelo app.', bairro: 'Alphaville', hora: '30/11, 09:00' },
+    { id: 9, tema: 'Participação', titulo: 'Audiência pública da LDO 2028', texto: 'Diga onde investir: consulta on-line aberta e audiência pública em 25/02/2027, às 18h, na Câmara Municipal.', bairro: 'Toda a cidade', hora: '29/11, 12:00' },
+    { id: 10, tema: 'Atos oficiais', titulo: 'Lei nova no Jornal Oficial, em linguagem simples', texto: 'Publicada lei sobre calçadas: quem for notificado terá 90 dias para consertar a calçada em frente ao imóvel.', bairro: 'Toda a cidade', hora: '28/11, 08:30' }
+  ];
+
+  // ---------- oportunidades para o morador e para empresas ----------
+  var oportunidades = {
+    vagas: [
+      { titulo: 'Assistente administrativo', local: 'Alphaville', detalhe: '44h semanais · R$ 2.450', perfil: true },
+      { titulo: 'Operador de logística', local: 'Jardim Belval', detalhe: 'Turno da manhã · R$ 2.180', perfil: true },
+      { titulo: 'Recepcionista bilíngue', local: 'Alphaville', detalhe: 'Inglês intermediário · R$ 2.900', perfil: false },
+      { titulo: 'Auxiliar de cozinha', local: 'Centro', detalhe: 'Escala 6x1 · R$ 1.980', perfil: false }
+    ],
+    concursos: [
+      { titulo: 'Processo seletivo: professor de educação básica', orgao: 'Secretaria de Educação', detalhe: 'Inscrições até 15/12' },
+      { titulo: 'Concurso: agente de trânsito', orgao: 'Mobilidade Urbana', detalhe: 'Edital previsto para fev/2027' },
+      { titulo: 'Estágio na prefeitura', orgao: 'Administração', detalhe: 'Inscrições até 20/12' }
+    ],
+    cursos: [
+      { titulo: 'Excel do básico ao avançado', detalhe: 'EAD · 40h · certificado' },
+      { titulo: 'Atendimento ao cliente', detalhe: 'EAD · 20h · certificado' },
+      { titulo: 'Programação para iniciantes', detalhe: 'EAD · 60h · certificado' }
+    ],
+    cultura: [
+      { titulo: 'Chamamento de oficinas culturais nos bairros', detalhe: 'Inscrições até 18/12 · prêmio de R$ 8 mil' },
+      { titulo: 'Feira de artesanato de verão', detalhe: 'Inscrições até 10/12 · 60 barracas' }
+    ],
+    licitacoes: [
+      { numero: 'PE 214/2026', objeto: 'Material de escritório para as escolas', valor: 68400, abertura: dataMais(9), mepp: 'exclusiva ME/EPP' },
+      { numero: 'PE 219/2026', objeto: 'Manutenção de ar-condicionado em UBS', valor: 74900, abertura: dataMais(12), mepp: 'exclusiva ME/EPP' },
+      { numero: 'PE 221/2026', objeto: 'Gêneros alimentícios para merenda', valor: 1860000, abertura: dataMais(15), mepp: 'cota de 25% para ME/EPP' },
+      { numero: 'PE 226/2026', objeto: 'Uniformes escolares', valor: 2240000, abertura: dataMais(21), mepp: 'cota de 25% para ME/EPP' },
+      { numero: 'CC 031/2026', objeto: 'Reforma de praça no Jardim Silveira', valor: 980000, abertura: dataMais(28), mepp: 'preferência no desempate' }
+    ]
+  };
+
   // ---------- modelos para o feed em tempo real (usados no front) ----------
   var modelosFeed = {
     cidadao: ['Buraco na via', 'Iluminação pública', 'Poda de árvore', 'Entulho e descarte', 'Falta de medicamento', 'Solicitação de vaga em creche'],
@@ -705,7 +884,12 @@
       drones: drones,
       mapeamento: mapeamento,
       demandas: demandas,
-      entregas: entregas
+      entregas: entregas,
+      juridico: { funil: funilCobranca, extincao: extincao, intimacoes: intimacoes, tce: apontamentosTCE, normas: normas },
+      editais: { oportunidades: editais, pca: pca, prazos: prazosLegais },
+      comunicacao: { temas: TEMAS_AVISO, cadastrados: cadastrados, historico: historicoAvisos },
+      avisosMorador: avisosMorador,
+      oportunidades: oportunidades
     },
     modelosFeed: modelosFeed
   };
