@@ -64,7 +64,10 @@
     seringa: '<path d="m18 2 4 4M20 4l-9.5 9.5M14 4l6 6M15.5 8.5 7 17l-3 1 1-3 8.5-8.5M4 20l-2 2"/>',
     globo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/>',
     livro: '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5zM4 19.5A1.5 1.5 0 0 0 5.5 21H20"/>',
-    selo: '<circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 7 5-2.5 5 2.5-1.5-7"/><path d="m9.5 9 1.8 1.8L14.8 7.5"/>'
+    selo: '<circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 7 5-2.5 5 2.5-1.5-7"/><path d="m9.5 9 1.8 1.8L14.8 7.5"/>',
+    drone: '<rect x="9.5" y="9.5" width="5" height="5" rx="1.2"/><path d="m9.5 9.5-3-3M14.5 9.5l3-3M9.5 14.5l-3 3M14.5 14.5l3 3"/><circle cx="5.5" cy="5.5" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
+    retorno: '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/><path d="M12 8.5v7M14 10c-.3-.6-1-1-2-1-1.1 0-2 .6-2 1.4 0 1.9 4 1 4 2.9 0 .8-.9 1.4-2 1.4-1 0-1.7-.4-2-1"/>',
+    agilidade: '<circle cx="12" cy="13.5" r="8"/><path d="M10 2.5h4M12 2.5v3M18.5 6.5 20 5"/><path d="m12.8 9.5-2.6 4.2h3.6l-2.6 4.2"/>'
   };
   // tamanho fixo (padrão 20px) nos atributos do SVG, para nunca crescer sem CSS; classes específicas ampliam
   function svgIcone(nome, tam) {
@@ -104,6 +107,7 @@
 
   // ---------- selos ----------
   function seloSim() { return '<span class="selo sim" title="Dado ilustrativo, gerado para o protótipo">simulado</span>'; }
+  function seloCalc() { return '<span class="selo sim" title="Estimativa da proposta, a confirmar com os dados da prefeitura">cálculo a confirmar</span>'; }
   function seloReal(fonte) { return '<span class="selo real" tabindex="0" data-tip="Fonte: ' + esc(fonte) + '" aria-label="Fonte oficial: ' + esc(fonte) + '">fonte oficial</span>'; }
 
   // ---------- toast e modal ----------
@@ -332,7 +336,7 @@
   g.BD = {
     icone: icone, hidratarIcones: hidratarIcones,
     brl: brl, num: num, pct: pct, compacto: compacto, data: data, hora: hora, esc: esc,
-    seloSim: seloSim, seloReal: seloReal,
+    seloSim: seloSim, seloReal: seloReal, seloCalc: seloCalc,
     toast: toast, modal: modal, copiar: copiar,
     tabela: tabela,
     criarMapa: criarMapa, ponto: ponto, controleCamadas: controleCamadas, corStatus: corStatus, classeStatus: classeStatus,

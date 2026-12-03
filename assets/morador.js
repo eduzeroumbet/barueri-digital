@@ -210,6 +210,11 @@
       $$('[data-tl]').forEach(b => b.addEventListener('click', () => $('#tl-' + b.dataset.tl).classList.toggle('oculto')));
     });
     const agora = HOJE.getTime();
+    const entregas = S.entregas.filter(e => e.bairro === M.bairro).slice(0, 3);
+    const contTema = {};
+    S.demandas.filter(d => d.bairro === M.bairro).forEach(d => { contTema[d.tema] = (contTema[d.tema] || 0) + 1; });
+    const maisPedidas = Object.keys(contTema).sort((a, b) => contTema[b] - contTema[a]).slice(0, 4);
+    const maxTema = contTema[maisPedidas[0]] || 1;
     return `${cab('Pedidos', 'Zeladoria 156 digital')}
       <form class="cartao" id="form-pedido">
         <div class="linha entre" style="margin-bottom:10px"><b>Abrir novo pedido</b></div>
@@ -219,6 +224,13 @@
         <div class="campo"><label>Localização (toque no mapa)</label><div id="mapa-pedido" class="mini-mapa"></div><span class="peq mut" id="local-txt">Usando a sua localização atual</span></div>
         <button class="btn bloco" type="submit">${I('check')} Enviar pedido</button>
       </form>
+      ${titulo('No seu bairro: ' + esc(M.bairro), sim())}
+      <div class="cartao no-bairro">
+        <b class="sub-bairro">Você pediu, a prefeitura fez</b>
+        ${entregas.map(e => `<div class="lista-item">${I('check', 'bola feito')}<div class="txt"><b>${esc(e.titulo)}</b><span>${BD.data(e.data)} · ${e.pedidos} pedidos de moradores</span></div></div>`).join('')}
+        <b class="sub-bairro" style="margin-top:12px">Mais pedidas no bairro (30 dias)</b>
+        ${maisPedidas.map(t => `<div class="linha peq" style="margin:8px 0"><span style="flex:1;min-width:0">${esc(t)}</span><div class="barra" style="width:38%"><span style="width:${contTema[t] / maxTema * 100}%"></span></div><b class="num" style="min-width:24px;text-align:right">${contTema[t]}</b></div>`).join('')}
+      </div>
       ${titulo('Meus pedidos', sim())}
       ${estado.pedidos.map((p, i) => {
         const horas = Math.max(0, (agora - new Date(p.aberto + 'T08:00').getTime()) / 3.6e6);
