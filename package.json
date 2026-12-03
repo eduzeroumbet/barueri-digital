@@ -1,0 +1,11 @@
+{
+  "name": "barueri-digital",
+  "version": "0.1.0",
+  "description": "Protótipo navegável da plataforma Barueri Digital: app do morador e centro de comando do gestor.",
+  "private": true,
+  "scripts": {
+    "test": "node test/verificar.js",
+    "start": "python3 -m http.server 8080"
+  },
+  "license": "UNLICENSED"
+}

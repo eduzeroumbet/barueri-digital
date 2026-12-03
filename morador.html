@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B2545">
+  <title>Barueri Digital | App do morador</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="assets/comum.css">
+  <link rel="stylesheet" href="assets/morador.css">
+</head>
+<body class="app-morador">
+  <div class="palco">
+    <aside class="palco-lateral">
+      <a class="marca" href="index.html" style="color:#fff"><span class="marca-simbolo"><span data-i="raio"></span></span><span>Barueri Digital<small>App do morador</small></span></a>
+      <h2 style="margin-top:28px">A prefeitura inteira no seu bolso</h2>
+      <p>Protótipo navegável do app do morador. Clique nas abas e explore as telas.</p>
+      <ul>
+        <li><span data-i="pix"></span> IPTU com Pix e cota única</li>
+        <li><span data-i="lampada"></span> Zeladoria 156 com foto e mapa</li>
+        <li><span data-i="coracao"></span> Fila da UBS em tempo real</li>
+        <li><span data-i="onibus"></span> Ônibus escolar no mapa</li>
+      </ul>
+      <a class="btn" href="gestor.html"><span data-i="grafico"></span> Ver o lado do gestor</a>
+      <a class="btn fantasma" href="index.html" style="color:#fff;border-color:rgba(255,255,255,.3)">Voltar à capa</a>
+    </aside>
+
+    <div class="celular" id="celular">
+      <div class="barra-status" aria-hidden="true"><span id="hora-status">9:41</span><span class="sinais"><span data-i="wifi"></span><span data-i="raio"></span></span></div>
+
+      <div class="login" id="login">
+        <span class="marca-simbolo"><span data-i="raio"></span></span>
+        <h1>Barueri Digital</h1>
+        <p>Seus serviços da prefeitura em um só lugar: tributos, pedidos, saúde, educação e trânsito.</p>
+        <div class="vantagens">
+          <div><span data-i="escudo"></span> Acesso seguro com a sua conta gov.br</div>
+          <div><span data-i="raio"></span> Pague o IPTU com Pix em segundos</div>
+          <div><span data-i="sino"></span> Avisos de vencimento e consultas</div>
+        </div>
+        <div class="acoes">
+          <button class="btn-govbr" id="entrar" type="button">Entrar com <span class="gov">g<i>o</i>v<u>.</u>br</span></button>
+          <p class="aviso">Login simulado. Nenhum dado pessoal é coletado neste protótipo.</p>
+        </div>
+      </div>
+
+      <main class="conteudo" id="conteudo">
+        <div id="tela"></div>
+        <footer class="rodape rodape-app">Protótipo demonstrativo. Números marcados como simulado são ilustrativos.</footer>
+      </main>
+
+      <nav class="abas" aria-label="Navegação do app">
+        <a class="aba" href="#/inicio" data-aba="inicio"><span data-i="casa"></span>Início</a>
+        <a class="aba" href="#/tributos" data-aba="tributos"><span data-i="moeda"></span>Tributos</a>
+        <a class="aba" href="#/pedidos" data-aba="pedidos"><span data-i="lista"></span>Pedidos</a>
+        <a class="aba" href="#/saude" data-aba="saude"><span data-i="coracao"></span>Saúde</a>
+        <a class="aba" href="#/mais" data-aba="mais"><span data-i="grade"></span>Mais</a>
+      </nav>
+    </div>
+  </div>
+  <footer class="rodape rodape-palco"><strong>Barueri Digital</strong> não é um canal oficial da Prefeitura de Barueri. Protótipo demonstrativo. Números marcados como simulado são ilustrativos.</footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="assets/dados.js"></script>
+  <script src="assets/comum.js"></script>
+  <script src="assets/morador.js"></script>
+</body>
+</html>

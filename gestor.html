@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Barueri Digital | Centro de comando</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="assets/comum.css">
+  <link rel="stylesheet" href="assets/gestor.css">
+</head>
+<body class="app-gestor">
+  <aside class="lateral" id="lateral" aria-label="Módulos do centro de comando">
+    <a class="marca" href="index.html"><span class="marca-simbolo"><span data-i="raio"></span></span><span>Barueri Digital<small>Centro de comando</small></span></a>
+    <nav id="nav"></nav>
+    <div class="rodape-lat">
+      <a class="nav-item" href="morador.html"><span data-i="usuario"></span>App do morador</a>
+      <a class="nav-item" href="index.html"><span data-i="casa"></span>Capa</a>
+      <div class="status-sis">Todos os sistemas operando</div>
+    </div>
+  </aside>
+  <div class="fundo-menu" id="fundo-menu"></div>
+
+  <div class="principal">
+    <header class="topo-g">
+      <button class="menu-btn" id="menu-btn" aria-label="Abrir menu"><span data-i="menu"></span></button>
+      <div><div class="migalha">Centro de comando</div><h1 id="titulo-modulo">Visão geral</h1></div>
+      <div class="busca-g">
+        <span data-i="busca"></span>
+        <input id="busca-global" type="search" placeholder="Buscar escola, UBS, contrato, imóvel..." autocomplete="off" aria-label="Busca global">
+        <div class="resultados oculto" id="resultados" role="listbox"></div>
+      </div>
+      <div class="relogio" aria-live="off"><b id="relogio">--:--:--</b><span id="data-hoje"></span></div>
+      <div style="position:relative">
+        <button class="sino" id="sino" aria-label="Alertas" aria-expanded="false"><span data-i="sino"></span><span class="badge oculto" id="badge">0</span></button>
+        <div class="painel-alertas oculto" id="painel-alertas">
+          <div class="linha entre" style="margin-bottom:8px"><b>Alertas</b><button class="btn peq fantasma" id="limpar-alertas">Marcar como lidos</button></div>
+          <div class="feed" id="lista-alertas"></div>
+        </div>
+      </div>
+      <div class="perfil-g"><span class="av">GC</span><span><b>Gabinete</b><br><small class="mut">Perfil gestor</small></span></div>
+    </header>
+
+    <main class="area" id="area"></main>
+    <footer class="rodape rodape-g"><strong>Barueri Digital</strong> não é um canal oficial da Prefeitura de Barueri. Protótipo demonstrativo. Números marcados como simulado são ilustrativos.</footer>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="assets/dados.js"></script>
+  <script src="assets/comum.js"></script>
+  <script src="assets/gestor.js"></script>
+</body>
+</html>

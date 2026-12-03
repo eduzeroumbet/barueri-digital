@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Barueri Digital | Plataforma de gestão inteligente</title>
+  <meta name="description" content="Protótipo da plataforma Barueri Digital: um app para o morador e um centro de comando para o gestor.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/comum.css">
+  <style>
+    .topo { max-width: 1180px; margin: 0 auto; padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; color: #fff; }
+    .topo nav { display: flex; gap: 18px; font-size: 14px; }
+    .topo nav a { color: rgba(255,255,255,.8); }
+    .heroi { background: radial-gradient(1200px 500px at 85% -10%, rgba(16,185,129,.35), transparent 60%), radial-gradient(900px 500px at 0% 110%, rgba(29,78,216,.55), transparent 60%), var(--marinho); color: #fff; padding-bottom: 90px; position: relative; overflow: hidden; }
+    .heroi::after { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.08) 1px, transparent 1px); background-size: 22px 22px; pointer-events: none; }
+    .heroi-in { max-width: 1180px; margin: 0 auto; padding: 50px 24px 0; display: grid; grid-template-columns: 1.25fr 1fr; gap: 40px; align-items: center; position: relative; z-index: 1; }
+    .chip-topo { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); padding: 6px 12px; border-radius: 999px; font-size: 13px; margin-bottom: 18px; }
+    .chip-topo .ic { width: 16px; height: 16px; color: #6EE7B7; }
+    .heroi h1 { font-size: clamp(34px, 5vw, 56px); font-weight: 800; letter-spacing: -.03em; margin-bottom: 16px; }
+    .heroi h1 span { background: linear-gradient(90deg, #93C5FD, #6EE7B7); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .heroi p.lead { font-size: 18px; color: rgba(255,255,255,.82); max-width: 560px; margin-bottom: 28px; }
+    .ctas { display: flex; gap: 14px; flex-wrap: wrap; }
+    .cta { display: flex; align-items: center; gap: 14px; padding: 16px 22px; border-radius: 16px; font-weight: 700; font-size: 17px; color: #fff; min-width: 250px; transition: transform .15s, box-shadow .15s; }
+    .cta:hover { text-decoration: none; transform: translateY(-2px); box-shadow: 0 14px 30px rgba(0,0,0,.25); }
+    .cta .ic { width: 42px; height: 42px; padding: 9px; border-radius: 12px; background: rgba(255,255,255,.18); }
+    .cta small { display: block; font-weight: 500; font-size: 13px; opacity: .85; }
+    .cta.morador { background: var(--verde); }
+    .cta.gestor { background: var(--azul); }
+    .vitrine { position: relative; height: 380px; }
+    .tela-mini { position: absolute; background: #fff; border-radius: 18px; box-shadow: var(--sombra-forte); color: var(--texto); padding: 16px; }
+    .tela-mini.cel { width: 220px; right: 10px; top: 0; border: 7px solid #0F172A; border-radius: 30px; height: 380px; }
+    .tela-mini.dash { width: 330px; left: 0; top: 60px; }
+    .tela-mini h4 { font-size: 12px; color: var(--texto-2); font-weight: 600; margin-bottom: 8px; }
+    .mini-kpi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mini-kpi div { background: #F8FAFC; border-radius: 10px; padding: 8px; font-size: 11px; color: var(--texto-2); }
+    .mini-kpi b { display: block; color: var(--texto); font-size: 15px; }
+    .mini-barras { display: flex; align-items: flex-end; gap: 6px; height: 70px; margin-top: 12px; }
+    .mini-barras span { flex: 1; background: var(--azul); border-radius: 4px 4px 0 0; opacity: .85; }
+    .mini-barras span:nth-child(2n) { background: var(--verde); }
+    .cel-alerta { background: var(--ambar-claro); border-radius: 12px; padding: 10px; font-size: 12px; margin-bottom: 8px; }
+    .cel-alerta b { display: block; font-size: 13px; }
+    .cel-atalhos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .cel-atalhos div { background: #EFF6FF; border-radius: 12px; height: 52px; display: grid; place-items: center; color: var(--azul); }
+    .cel-atalhos .ic { width: 22px; height: 22px; }
+    .numeros { max-width: 1180px; margin: -56px auto 0; padding: 0 24px; position: relative; z-index: 2; }
+    .numero { padding: 20px; }
+    .numero .rot { font-size: 13px; color: var(--texto-2); font-weight: 500; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .numero .val { font-size: 28px; font-weight: 800; letter-spacing: -.02em; margin: 6px 0 2px; color: var(--marinho); }
+    .numero .det { font-size: 12.5px; color: var(--texto-2); }
+    .secao { max-width: 1180px; margin: 0 auto; padding: 56px 24px 10px; }
+    .secao h2 { font-size: 28px; letter-spacing: -.02em; }
+    .secao .sub { color: var(--texto-2); max-width: 680px; margin-bottom: 26px; }
+    .modulo { display: flex; flex-direction: column; gap: 10px; color: var(--texto); transition: transform .15s, box-shadow .15s; }
+    .modulo:hover { text-decoration: none; transform: translateY(-3px); box-shadow: 0 12px 30px rgba(15,23,42,.1); }
+    .modulo .ic { width: 42px; height: 42px; padding: 9px; border-radius: 12px; background: #EFF6FF; color: var(--azul); }
+    .modulo:nth-child(3n+2) .ic { background: var(--verde-claro); color: #047857; }
+    .modulo:nth-child(3n) .ic { background: var(--ambar-claro); color: #B45309; }
+    .modulo h3 { font-size: 16px; margin: 0; }
+    .modulo p { font-size: 13.5px; color: var(--texto-2); margin: 0; }
+    .modulo .lados { font-size: 11.5px; font-weight: 600; color: var(--texto-3); margin-top: auto; }
+    .g5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .faixa { margin-top: 30px; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; }
+    .faixa .cartao { display: flex; gap: 12px; align-items: center; }
+    .faixa .ic { width: 36px; height: 36px; padding: 8px; border-radius: 10px; background: var(--marinho); color: #fff; }
+    .faixa b { font-size: 18px; display: block; }
+    .faixa span.t { font-size: 12.5px; color: var(--texto-2); }
+    @media (max-width: 1100px) { .g5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 900px) { .heroi-in { grid-template-columns: 1fr; } .vitrine { display: none; } .faixa { grid-template-columns: repeat(2, minmax(0,1fr)); } .topo nav { display: none; } }
+    @media (max-width: 560px) { .g5 { grid-template-columns: 1fr 1fr; } .cta { min-width: 0; width: 100%; } .faixa { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="heroi">
+    <div class="topo">
+      <a class="marca" href="index.html"><span class="marca-simbolo"><span data-i="raio"></span></span><span>Barueri Digital<small>Plataforma de gestão inteligente</small></span></a>
+      <nav aria-label="Navegação principal">
+        <a href="morador.html">App do morador</a>
+        <a href="gestor.html">Centro de comando</a>
+        <a href="#modulos">Módulos</a>
+      </nav>
+    </div>
+    <div class="heroi-in">
+      <div>
+        <span class="chip-topo"><span data-i="estrela"></span> 7º lugar no Connected Smart Cities 2025</span>
+        <h1>Barueri, a cidade <span>mais digital</span> do Brasil</h1>
+        <p class="lead">Uma plataforma, dois lados. O morador resolve a vida pelo celular: tributos, pedidos, saúde, escola e trânsito. O gestor enxerga a cidade inteira em tempo real e decide com dados.</p>
+        <div class="ctas">
+          <a class="cta morador" href="morador.html"><span data-i="usuario"></span><span>Entrar como morador<small>App mobile, com gov.br</small></span></a>
+          <a class="cta gestor" href="gestor.html"><span data-i="grafico"></span><span>Entrar como gestor<small>Centro de comando</small></span></a>
+        </div>
+      </div>
+      <div class="vitrine" aria-hidden="true">
+        <div class="tela-mini dash">
+          <h4>Centro de comando <span class="selo sim">simulado</span></h4>
+          <div class="mini-kpi">
+            <div>Escolas online<b>101 de 107</b></div>
+            <div>Pedidos abertos<b>448</b></div>
+            <div>Espera média UBS<b>33 min</b></div>
+            <div>Licitações em risco<b>14</b></div>
+          </div>
+          <div class="mini-barras"><span style="height:60%"></span><span style="height:72%"></span><span style="height:48%"></span><span style="height:88%"></span><span style="height:66%"></span><span style="height:94%"></span><span style="height:80%"></span></div>
+        </div>
+        <div class="tela-mini cel">
+          <h4>Olá, Mariana <span class="selo sim">simulado</span></h4>
+          <div class="cel-alerta"><b>IPTU 2027</b>Cota única vence em 9 dias</div>
+          <div class="cel-alerta" style="background:var(--azul-claro)"><b>Consulta</b>Seg, 07/12 às 09:20</div>
+          <div class="cel-atalhos"><div><span data-i="pix"></span></div><div><span data-i="lampada"></span></div><div><span data-i="coracao"></span></div><div><span data-i="onibus"></span></div><div><span data-i="wifi"></span></div><div><span data-i="mapa"></span></div></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="numeros" aria-label="Números oficiais de Barueri">
+    <div class="grade g4" id="numeros"></div>
+  </section>
+
+  <section class="secao" id="modulos">
+    <h2>10 módulos, uma só plataforma</h2>
+    <p class="sub">Cada módulo tem a visão do morador e a visão do gestor, com os mesmos dados na mesma base. Clique para abrir no centro de comando.</p>
+    <div class="grade g5" id="grade-modulos"></div>
+    <div class="faixa" id="faixa"></div>
+  </section>
+
+  <footer class="rodape">
+    <p><strong>Barueri Digital</strong> é um protótipo conceitual e não é um canal oficial da Prefeitura de Barueri.</p>
+    <p>Protótipo demonstrativo. Números marcados como simulado são ilustrativos.</p>
+  </footer>
+
+  <script src="assets/dados.js"></script>
+  <script src="assets/comum.js"></script>
+  <script>
+    (function () {
+      var R = DADOS.reais;
+      var iss = R.execucao2025.itens[0];
+      var nums = [
+        { rot: 'Orçamento 2026', val: BD.compacto(R.orcamento2026.valor), det: BD.brl(R.orcamento2026.valor, false) + ' na LOA', fonte: R.orcamento2026.fonte },
+        { rot: 'ISS arrecadado em 2025', val: BD.compacto(iss.realizado), det: BD.pct(iss.pct) + ' do previsto atualizado', fonte: R.execucao2025.fonte },
+        { rot: 'Escolas municipais', val: BD.num(R.escolas.valor), det: BD.num(R.estudantes.valor) + ' estudantes', fonte: R.escolas.fonte },
+        { rot: 'Unidades Básicas de Saúde', val: BD.num(R.ubs.valor), det: BD.num(R.profissionaisSaude.valor) + ' profissionais de saúde (RAG 2025)', fonte: R.ubs.fonte + '; profissionais: ' + R.profissionaisSaude.fonte }
+      ];
+      document.getElementById('numeros').innerHTML = nums.map(function (n) {
+        return '<div class="cartao numero"><div class="rot"><span>' + n.rot + '</span>' + BD.seloReal(n.fonte) + '</div><div class="val num">' + n.val + '</div><div class="det">' + n.det + '</div></div>';
+      }).join('');
+
+      var mods = [
+        ['visao', 'grafico', 'Visão geral', 'KPIs da cidade, mapa e ocorrências ao vivo.', 'Gestor'],
+        ['receita', 'moeda', 'Receita e Tributos', 'IPTU com Pix, cobrança inteligente e malha fina do ISS.', 'Morador e gestor'],
+        ['transito', 'semaforo', 'Trânsito inteligente', 'Câmeras LPR, semáforos adaptativos e alertas.', 'Morador e gestor'],
+        ['escolas', 'escola', 'Escolas conectadas', 'Link de internet das 107 escolas em tempo real.', 'Morador e gestor'],
+        ['saude', 'coracao', 'Saúde em tempo real', 'Filas das 22 UBS, agendamento e insumos.', 'Morador e gestor'],
+        ['licitacoes', 'martelo', 'Licitações', 'Funil da Lei 14.133 com alertas de risco.', 'Gestor'],
+        ['contratos', 'balanca', 'Contratos e Jurídico', 'Vencimentos, aditivos, garantias e prazos.', 'Gestor'],
+        ['mapa', 'mapa', 'Mapa de serviços', 'UBS, escolas, Wi-Fi, câmeras e pedidos.', 'Morador e gestor'],
+        ['indicadores', 'alvo', 'Indicadores', 'ODS e Connected Smart Cities com metas.', 'Gestor'],
+        ['atendimento', 'megafone', 'Atendimento ao cidadão', 'Zeladoria 156 digital, SLA e satisfação.', 'Morador e gestor']
+      ];
+      document.getElementById('grade-modulos').innerHTML = mods.map(function (m) {
+        return '<a class="cartao modulo" href="gestor.html#/' + m[0] + '">' + BD.icone(m[1]) + '<h3>' + m[2] + '</h3><p>' + m[3] + '</p><span class="lados">' + m[4] + '</span></a>';
+      }).join('');
+
+      var f = [
+        ['globo', R.fibraKm.texto, 'de fibra óptica municipal', R.fibraKm.fonte],
+        ['wifi', BD.num(R.wifiPontos.valor), 'pontos de Wi-Fi público', R.wifiPontos.fonte],
+        ['camera', BD.num(R.cameras.valor), 'câmeras de monitoramento', R.cameras.fonte],
+        ['usuarios', BD.num(R.populacao2024.valor), 'habitantes (estimativa 2024)', R.populacao2024.fonte]
+      ];
+      document.getElementById('faixa').innerHTML = f.map(function (x) {
+        return '<div class="cartao">' + BD.icone(x[0]) + '<div><b class="num">' + x[1] + '</b><span class="t">' + x[2] + '</span> ' + BD.seloReal(x[3]) + '</div></div>';
+      }).join('');
+    })();
+  </script>
+</body>
+</html>

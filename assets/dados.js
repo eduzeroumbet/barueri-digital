@@ -1,0 +1,504 @@
+/*
+ * Barueri Digital: base de dados do protótipo.
+ * DADOS.reais    -> números oficiais, cada um com a sua fonte.
+ * DADOS.simulado -> números ilustrativos gerados de forma determinística
+ *                   (gerador pseudoaleatório mulberry32 com semente fixa).
+ */
+(function (g) {
+  'use strict';
+
+  // ---------- gerador pseudoaleatório determinístico ----------
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  var rnd = mulberry32(20260312);
+  function entre(a, b) { return a + rnd() * (b - a); }
+  function inteiro(a, b) { return Math.floor(entre(a, b + 1)); }
+  function escolha(lista) { return lista[Math.floor(rnd() * lista.length)]; }
+  function arred(v, casas) { var f = Math.pow(10, casas || 0); return Math.round(v * f) / f; }
+  function pad(n, t) { return String(n).padStart(t, '0'); }
+
+  // ---------- dados REAIS ----------
+  var FONTE_SIT = 'Portal da Secretaria de Inovação e Tecnologia de Barueri';
+  var FONTE_RREO = 'RREO 6º bimestre 2025, reproduzido no Relatório Anual de Gestão da Saúde 2025';
+  var reais = {
+    populacao2024: { valor: 330339, fonte: 'IBGE, estimativa 2024, via portal da Prefeitura de Barueri' },
+    censo2022: { valor: 316473, fonte: 'IBGE, Censo Demográfico 2022' },
+    orcamento2026: { valor: 6513540000, fonte: 'LOA 2026, Lei Municipal 3.191/2025' },
+    receitaTributaria2026: { valor: 3551075000, fonte: 'LOA 2026, Lei Municipal 3.191/2025' },
+    execucao2025: {
+      fonte: FONTE_RREO,
+      itens: [
+        { imposto: 'ISS', previsto: 2575975000, realizado: 2620837717, pct: 101.7 },
+        { imposto: 'IPTU', previsto: 113724000, realizado: 75678146, pct: 66.5 },
+        { imposto: 'ITBI', previsto: 189806200, realizado: 204054390, pct: 107.5 },
+        { imposto: 'IRRF', previsto: 307932000, realizado: 288898983, pct: 93.8 }
+      ],
+      receitaImpostosRealizada: 3189469236
+    },
+    dividaAtiva2024: { valor: 227300000, fonte: 'Radar Municipal Evoluta (saldo 2024, a confirmar no balanço)' },
+    escolas: { valor: 107, fonte: 'Prefeitura de Barueri, fev/2026' },
+    estudantes: { valor: 62261, fonte: 'Prefeitura de Barueri, fev/2026' },
+    ubs: { valor: 22, fonte: 'Prefeitura de Barueri, abr/2026' },
+    profissionaisSaude: { valor: 3128, fonte: 'Relatório Anual de Gestão da Saúde 2025' },
+    fibraKm: { valor: 610, fonte: FONTE_SIT, texto: 'mais de 610 km' },
+    wifiPontos: { valor: 292, fonte: FONTE_SIT },
+    cameras: { valor: 821, fonte: FONTE_SIT },
+    connectedSmartCities: { r2024: 9, r2025: 7, fonte: 'Ranking Connected Smart Cities (Urban Systems / Necta), edições 2024 e 2025' },
+    dotacoes2026: {
+      fonte: 'LOA 2026, Lei Municipal 3.191/2025 (dotações por unidade)',
+      servicosMunicipais: 348372000,
+      ensinoProfissional: 144883000
+    }
+  };
+
+  // ---------- bairros (centros aproximados, uso ilustrativo) ----------
+  var BAIRROS = [
+    { nome: 'Centro', lat: -23.5107, lng: -46.8761 },
+    { nome: 'Alphaville', lat: -23.4985, lng: -46.8480 },
+    { nome: 'Aldeia de Barueri', lat: -23.4930, lng: -46.8990 },
+    { nome: 'Jardim Belval', lat: -23.5230, lng: -46.8640 },
+    { nome: 'Jardim Silveira', lat: -23.5240, lng: -46.8880 },
+    { nome: 'Vila Engenho Novo', lat: -23.5200, lng: -46.9080 },
+    { nome: 'Jardim Paulista', lat: -23.5060, lng: -46.8930 },
+    { nome: 'Parque Imperial', lat: -23.5160, lng: -46.8830 },
+    { nome: 'Jardim dos Camargos', lat: -23.5290, lng: -46.8740 },
+    { nome: 'Vila Boa Vista', lat: -23.5040, lng: -46.8670 },
+    { nome: 'Jardim Tupanci', lat: -23.5350, lng: -46.9000 },
+    { nome: 'Parque Viana', lat: -23.5310, lng: -46.8580 },
+    { nome: 'Jardim Mutinga', lat: -23.5080, lng: -46.8420 },
+    { nome: 'Chácaras Marco', lat: -23.4860, lng: -46.9100 },
+    { nome: 'Jardim Califórnia', lat: -23.5400, lng: -46.8900 },
+    { nome: 'Votupoca', lat: -23.4950, lng: -46.8850 },
+    { nome: 'Jardim Esperança', lat: -23.5150, lng: -46.9220 },
+    { nome: 'Vale do Sol', lat: -23.4780, lng: -46.9180 }
+  ];
+  var LIM = { latMin: -23.545, latMax: -23.470, lngMin: -46.935, lngMax: -46.835 };
+  function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+  function pontoEm(bairro, raio) {
+    var r = raio || 0.007;
+    return {
+      lat: arred(clamp(bairro.lat + entre(-r, r), LIM.latMin, LIM.latMax), 5),
+      lng: arred(clamp(bairro.lng + entre(-r, r), LIM.lngMin, LIM.lngMax), 5)
+    };
+  }
+  function pontoQualquer() { var b = escolha(BAIRROS); var p = pontoEm(b, 0.009); p.bairro = b.nome; return p; }
+
+  var HOJE = new Date(2026, 11, 3);
+  function dataMais(dias) { var d = new Date(HOJE); d.setDate(d.getDate() + dias); return d.toISOString().slice(0, 10); }
+
+  // ---------- escolas (107) ----------
+  var escolas = [];
+  var contTipo = {};
+  var pesos = [];
+  for (var i = 0; i < 107; i++) {
+    var b = BAIRROS[i % BAIRROS.length];
+    var tipo = rnd() < 0.62 ? 'EMEF' : 'EMEI';
+    var chave = tipo + b.nome;
+    contTipo[chave] = (contTipo[chave] || 0) + 1;
+    var p = pontoEm(b);
+    var r = rnd();
+    var status = r < 0.93 ? 'online' : (r < 0.97 ? 'instável' : 'offline');
+    pesos.push(tipo === 'EMEF' ? entre(1.1, 1.9) : entre(0.6, 1.1));
+    escolas.push({
+      id: 'E' + pad(i + 1, 3),
+      nome: tipo + ' ' + b.nome + ' ' + pad(contTipo[chave], 2),
+      tipo: tipo,
+      bairro: b.nome,
+      lat: p.lat, lng: p.lng,
+      status: status,
+      latencia: status === 'online' ? inteiro(6, 34) : (status === 'instável' ? inteiro(90, 260) : null),
+      uptime30: status === 'online' ? arred(entre(99.1, 99.99), 2) : (status === 'instável' ? arred(entre(96.5, 98.9), 2) : arred(entre(91, 96), 2)),
+      banda: escolha([500, 1000, 1000, 2000])
+    });
+  }
+  // matrículas somam exatamente os 62.261 estudantes reais
+  var somaPesos = pesos.reduce(function (a, v) { return a + v; }, 0);
+  var acumulado = 0;
+  escolas.forEach(function (e, idx) {
+    var m = idx === escolas.length - 1 ? reais.estudantes.valor - acumulado : Math.round(pesos[idx] / somaPesos * reais.estudantes.valor);
+    acumulado += m;
+    e.matriculas = m;
+    e.conectados = e.status === 'offline' ? 0 : Math.round(m * entre(e.status === 'online' ? 0.18 : 0.05, e.status === 'online' ? 0.42 : 0.15));
+  });
+
+  // ---------- UBS (22) ----------
+  var INSUMOS = ['Dipirona 500 mg', 'Amoxicilina 500 mg', 'Losartana 50 mg', 'Insulina NPH', 'Seringa 3 ml', 'Luva de procedimento', 'Metformina 850 mg', 'Vacina influenza', 'Soro fisiológico 0,9%', 'Omeprazol 20 mg'];
+  var nomesUbs = BAIRROS.map(function (b) { return b.nome; }).concat(['Centro II', 'Jardim Belval II', 'Parque Imperial II', 'Alphaville II']);
+  var ubs = nomesUbs.map(function (n, idx) {
+    var b = BAIRROS.filter(function (x) { return n.indexOf(x.nome) === 0; })[0];
+    var p = pontoEm(b, 0.005);
+    var fila = inteiro(0, 34);
+    var crit = [];
+    var nCrit = rnd() < 0.55 ? inteiro(1, 3) : 0;
+    while (crit.length < nCrit) { var it = escolha(INSUMOS); if (crit.indexOf(it) < 0) crit.push(it); }
+    return {
+      id: 'U' + pad(idx + 1, 2),
+      nome: 'UBS ' + n,
+      bairro: b.nome,
+      lat: p.lat, lng: p.lng,
+      fila: fila,
+      espera: Math.round(8 + fila * entre(1.4, 2.6)),
+      medicos: inteiro(2, 7),
+      enfermagem: inteiro(4, 12),
+      estoqueCritico: crit,
+      atendimentosHoje: inteiro(60, 260),
+      telefone: '(11) 4199-' + pad(inteiro(1000, 9999), 4)
+    };
+  });
+
+  // ---------- trânsito ----------
+  var VIAS = ['Av. Henriqueta Mendes Guerra', 'Estrada dos Romeiros', 'Av. Arnaldo Rodrigues Bittencourt', 'Av. Alphaville', 'Av. Sebastião Davino dos Reis', 'Rod. Castello Branco (acesso)', 'Av. Vinte e Seis de Março', 'Av. Dr. Dib Sauaia Neto', 'Rua Campos Sales', 'Av. Andrômeda'];
+  var cameras = [];
+  for (i = 0; i < 40; i++) {
+    var pc = pontoQualquer();
+    cameras.push({ id: 'LPR-' + pad(i + 1, 3), via: escolha(VIAS), bairro: pc.bairro, lat: pc.lat, lng: pc.lng, leiturasHoje: inteiro(1800, 14000), online: rnd() < 0.95 });
+  }
+  var semaforos = [];
+  for (i = 0; i < 25; i++) {
+    var ps = pontoQualquer();
+    semaforos.push({ id: 'SEM-' + pad(i + 1, 3), cruzamento: escolha(VIAS) + ' x ' + escolha(['Rua Duque de Caxias', 'Rua Anhanguera', 'Rua Bahia', 'Rua Minas Gerais', 'Av. Brasil', 'Rua São Paulo']), lat: ps.lat, lng: ps.lng, estado: escolha(['verde', 'amarelo', 'vermelho']), ciclo: inteiro(60, 120), adaptativo: rnd() < 0.8 });
+  }
+  var lentidao = [
+    { via: 'Av. Henriqueta Mendes Guerra', nivel: 'intensa', velocidade: 14, pontos: [[-23.5045, -46.8790], [-23.5085, -46.8770], [-23.5125, -46.8752], [-23.5170, -46.8735]] },
+    { via: 'Estrada dos Romeiros', nivel: 'moderada', velocidade: 26, pontos: [[-23.5130, -46.8980], [-23.5160, -46.9060], [-23.5190, -46.9140]] },
+    { via: 'Av. Alphaville', nivel: 'moderada', velocidade: 29, pontos: [[-23.4920, -46.8530], [-23.4970, -46.8490], [-23.5020, -46.8455]] },
+    { via: 'Av. Arnaldo Rodrigues Bittencourt', nivel: 'intensa', velocidade: 11, pontos: [[-23.5240, -46.8700], [-23.5205, -46.8655], [-23.5170, -46.8610]] },
+    { via: 'Rod. Castello Branco (acesso)', nivel: 'moderada', velocidade: 34, pontos: [[-23.5010, -46.8600], [-23.5030, -46.8700], [-23.5050, -46.8820]] }
+  ];
+
+  // ---------- Wi-Fi público (292 pontos reais; posições simuladas) e ecopontos ----------
+  var wifi = [];
+  for (i = 0; i < reais.wifiPontos.valor; i++) {
+    var pw = pontoQualquer();
+    wifi.push({ id: 'WF-' + pad(i + 1, 3), local: escolha(['Praça', 'Terminal', 'Parque', 'Escola', 'UBS', 'Centro esportivo', 'Biblioteca']) + ' ' + pw.bairro, bairro: pw.bairro, lat: pw.lat, lng: pw.lng, usuarios: inteiro(0, 85) });
+  }
+  var ecopontos = [];
+  for (i = 0; i < 10; i++) {
+    var pe = pontoQualquer();
+    ecopontos.push({ id: 'ECO-' + pad(i + 1, 2), nome: 'Ecoponto ' + pe.bairro, bairro: pe.bairro, lat: pe.lat, lng: pe.lng, horario: 'Seg a sáb, 8h às 17h' });
+  }
+
+  // ---------- licitações (30) ----------
+  var MODALIDADES = [
+    { nome: 'Pregão eletrônico', sigla: 'PE', peso: 0.45 },
+    { nome: 'Concorrência', sigla: 'CC', peso: 0.2 },
+    { nome: 'Dispensa', sigla: 'DL', peso: 0.17 },
+    { nome: 'Inexigibilidade', sigla: 'IN', peso: 0.1 },
+    { nome: 'CPSI', sigla: 'CPSI', peso: 0.08 }
+  ];
+  function modalidade() { var r = rnd(), s = 0; for (var k = 0; k < MODALIDADES.length; k++) { s += MODALIDADES[k].peso; if (r < s) return MODALIDADES[k]; } return MODALIDADES[0]; }
+  var OBJETOS = [
+    ['Merenda escolar: gêneros alimentícios', 'Educação'], ['Manutenção de iluminação pública em LED', 'Serviços Municipais'], ['Medicamentos da farmácia básica', 'Saúde'],
+    ['Locação de veículos para a frota', 'Administração'], ['Recapeamento asfáltico de vias', 'Obras'], ['Uniformes e kits escolares', 'Educação'],
+    ['Licença de software de gestão tributária', 'Fazenda'], ['Coleta e destinação de resíduos sólidos', 'Serviços Municipais'], ['Câmeras de videomonitoramento com LPR', 'Segurança'],
+    ['Equipamentos de raio-x digital', 'Saúde'], ['Solução de IA para triagem de demandas (CPSI)', 'Inovação e Tecnologia'], ['Ampliação da rede de fibra óptica', 'Inovação e Tecnologia'],
+    ['Transporte escolar', 'Educação'], ['Poda e manejo arbóreo', 'Serviços Municipais'], ['Material de enfermagem', 'Saúde'], ['Reforma de unidade escolar', 'Obras'],
+    ['Semáforos inteligentes adaptativos', 'Mobilidade'], ['Serviços de limpeza predial', 'Administração'], ['Tablets para alunos do ensino fundamental', 'Educação'], ['Exames laboratoriais', 'Saúde']
+  ];
+  var FASES = ['planejamento', 'edital', 'disputa', 'homologação', 'contrato'];
+  var RISCOS = ['fornecedor único', 'preço acima da mediana do PNCP', 'prazo curto de edital', 'aditivo acima de 25%'];
+  var licitacoes = [];
+  for (i = 0; i < 30; i++) {
+    var m = modalidade();
+    var ob = OBJETOS[i % OBJETOS.length];
+    var valor = Math.round(entre(180000, m.sigla === 'DL' ? 600000 : 38000000) / 1000) * 1000;
+    var riscos = [];
+    if (rnd() < 0.42) { riscos.push(escolha(RISCOS)); if (rnd() < 0.3) { var r2 = escolha(RISCOS); if (riscos.indexOf(r2) < 0) riscos.push(r2); } }
+    if (m.sigla === 'IN' && riscos.indexOf('fornecedor único') < 0 && rnd() < 0.6) riscos.push('fornecedor único');
+    var mediana = Math.round(valor * entre(0.82, 1.05));
+    var abertura = inteiro(-120, 40);
+    licitacoes.push({
+      numero: m.sigla + ' ' + pad(inteiro(1, 240), 3) + '/2026',
+      objeto: ob[0],
+      secretaria: ob[1],
+      modalidade: m.nome,
+      valorEstimado: valor,
+      medianaPNCP: mediana,
+      desvioPNCP: arred((valor / mediana - 1) * 100, 1),
+      fase: FASES[Math.min(4, Math.floor(rnd() * 5))],
+      riscos: riscos,
+      participantes: riscos.indexOf('fornecedor único') >= 0 ? 1 : inteiro(2, 14),
+      prazoEditalDias: riscos.indexOf('prazo curto de edital') >= 0 ? inteiro(3, 7) : inteiro(10, 35),
+      linhaTempo: [
+        { etapa: 'Documento de formalização da demanda', data: dataMais(abertura - 60) },
+        { etapa: 'Estudo técnico preliminar', data: dataMais(abertura - 40) },
+        { etapa: 'Publicação do edital', data: dataMais(abertura) },
+        { etapa: 'Sessão de disputa', data: dataMais(abertura + 15) },
+        { etapa: 'Homologação', data: dataMais(abertura + 35) }
+      ]
+    });
+  }
+
+  // ---------- contratos (40) ----------
+  var PREF = ['Alfa', 'Prisma', 'Horizonte', 'Vértice', 'Atlas', 'Nova Era', 'Monte Verde', 'Brisa', 'Cobalto', 'Aurora', 'Pilar', 'Delta', 'Sigma', 'Rota', 'Lumen'];
+  var SUF = ['Serviços Urbanos Ltda', 'Engenharia S.A.', 'Tecnologia Ltda', 'Distribuidora Ltda', 'Saúde e Insumos Ltda', 'Soluções Públicas Ltda', 'Construtora Ltda', 'Alimentos S.A.'];
+  var FISCAIS = ['Ana Ribeiro', 'Carlos Menezes', 'Juliana Prado', 'Rafael Toledo', 'Patrícia Lemos', 'Marcos Aurélio Dias', 'Fernanda Quintela', 'Bruno Sasaki', 'Lúcia Fontes', 'Diego Arantes'];
+  var GARANTIAS = ['Seguro-garantia', 'Caução em dinheiro', 'Fiança bancária', 'Sem garantia'];
+  var contratos = [];
+  for (i = 0; i < 40; i++) {
+    var obc = OBJETOS[(i * 7) % OBJETOS.length];
+    var vc = Math.round(entre(250000, 42000000) / 1000) * 1000;
+    var dias = inteiro(-15, 420);
+    if (i % 6 === 0) dias = inteiro(5, 58);
+    var gar = escolha(GARANTIAS);
+    contratos.push({
+      numero: 'CT ' + pad(inteiro(1, 480), 3) + '/' + escolha(['2024', '2025', '2026']),
+      fornecedor: escolha(PREF) + ' ' + escolha(SUF),
+      objeto: obc[0],
+      secretaria: obc[1],
+      valor: vc,
+      inicio: dataMais(dias - inteiro(365, 900)),
+      fim: dataMais(dias),
+      diasParaVencer: dias,
+      pctAditivado: rnd() < 0.15 ? arred(entre(25.5, 34), 1) : arred(entre(0, 24), 1),
+      garantia: gar,
+      valorGarantia: gar === 'Sem garantia' ? 0 : Math.round(vc * escolha([0.02, 0.05, 0.05, 0.1])),
+      fiscal: escolha(FISCAIS)
+    });
+  }
+
+  // ---------- processos (25) ----------
+  var TIPOS_PROC = [
+    { tipo: 'Execução fiscal', orgao: 'Vara da Fazenda Pública de Barueri' },
+    { tipo: 'Ação civil pública', orgao: 'Vara Cível de Barueri' },
+    { tipo: 'Trabalhista', orgao: 'Vara do Trabalho de Barueri' },
+    { tipo: 'TCE-SP', orgao: 'Tribunal de Contas do Estado de São Paulo' }
+  ];
+  var processos = [];
+  for (i = 0; i < 25; i++) {
+    var tp = TIPOS_PROC[i % 4];
+    processos.push({
+      numero: tp.tipo === 'TCE-SP' ? 'TC-' + pad(inteiro(1000, 29999), 6) + '.989.26' : pad(inteiro(1000000, 9999999), 7) + '-' + pad(inteiro(10, 99), 2) + '.2026.8.26.0068',
+      tipo: tp.tipo,
+      orgao: tp.orgao,
+      assunto: escolha({
+        'Execução fiscal': ['Cobrança de ISS', 'Cobrança de IPTU', 'Taxa de licença'],
+        'Ação civil pública': ['Acessibilidade em prédios públicos', 'Saneamento em área de risco', 'Vagas em creche'],
+        'Trabalhista': ['Horas extras de terceirizado', 'Responsabilidade subsidiária', 'Adicional de insalubridade'],
+        'TCE-SP': ['Contas anuais 2025', 'Representação contra edital', 'Acompanhamento de contrato']
+      }[tp.tipo]),
+      polo: tp.tipo === 'Execução fiscal' ? 'Ativo' : 'Passivo',
+      valorRisco: Math.round(entre(40000, 12000000) / 100) * 100,
+      prazo: dataMais(inteiro(1, 75)),
+      probabilidade: escolha(['remota', 'possível', 'provável']),
+      responsavel: escolha(['Dra. Helena Couto', 'Dr. Paulo Nogueira', 'Dra. Simone Vidal', 'Dr. Ricardo Amaral'])
+    });
+  }
+
+  // ---------- imóveis para cobrança inteligente de IPTU (300) ----------
+  var imoveis = [];
+  for (i = 0; i < 300; i++) {
+    var bi = escolha(BAIRROS);
+    var alto = bi.nome === 'Alphaville';
+    var vv = Math.round(entre(alto ? 900000 : 160000, alto ? 4800000 : 980000) / 100) * 100;
+    var score = inteiro(3, 98);
+    var temDebito = rnd() < 0.78;
+    var debito = temDebito ? Math.round(vv * entre(0.002, 0.03) * inteiro(1, 5)) : 0;
+    var canal;
+    if (!temDebito) canal = 'Pix por WhatsApp';
+    else if (score >= 75) canal = 'Pix por WhatsApp';
+    else if (score >= 58) canal = escolha(['E-mail', 'SMS']);
+    else if (score >= 35) canal = 'Negociação';
+    else canal = debito > 15000 ? 'Protesto' : 'Negociação';
+    var div = rnd() < 0.08;
+    var areaCad = inteiro(48, alto ? 520 : 240);
+    imoveis.push({
+      inscricao: pad(inteiro(10, 99), 2) + '.' + pad(inteiro(100, 999), 3) + '.' + pad(inteiro(1, 999), 3) + '.' + pad(inteiro(1, 9999), 4),
+      bairro: bi.nome,
+      valorVenal: vv,
+      debito: debito,
+      anosAtraso: temDebito ? inteiro(1, 5) : 0,
+      score: score,
+      canal: canal,
+      divergencia: div,
+      areaCadastrada: areaCad,
+      areaDetectada: div ? Math.round(areaCad * entre(1.18, 1.85)) : areaCad
+    });
+  }
+
+  // ---------- malha fina do ISS ----------
+  var ATIV = ['Tecnologia da informação', 'Consultoria empresarial', 'Logística e armazenagem', 'Serviços de engenharia', 'Publicidade', 'Saúde suplementar', 'Call center', 'Intermediação financeira'];
+  var malhaISS = [];
+  for (i = 0; i < 12; i++) {
+    var fat = arred(entre(-48, -12), 1);
+    var notas = arred(entre(-4, 22), 1);
+    malhaISS.push({
+      empresa: escolha(PREF) + ' ' + escolha(['Digital', 'Partners', 'Group', 'Serviços', 'Consulting', 'Log']) + ' Ltda',
+      cnpj: pad(inteiro(10, 99), 2) + '.***.***/0001-' + pad(inteiro(10, 99), 2),
+      atividade: escolha(ATIV),
+      variacaoFaturamento: fat,
+      variacaoNotas: notas,
+      issPotencial: Math.round(entre(120000, 3800000) / 100) * 100,
+      indicioScore: inteiro(62, 97)
+    });
+  }
+  malhaISS.sort(function (a, b) { return b.indicioScore - a.indicioScore; });
+
+  // ---------- arrecadação 2026 (mês a mês, simulado) ----------
+  var meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov'];
+  var arrecadacao2026 = meses.map(function (mes, k) {
+    return { mes: mes, valor: Math.round((262 + k * 2.1 + entre(-14, 18)) * 1e6) };
+  });
+
+  // ---------- LOA por função (2 reais + complemento simulado) ----------
+  var funcoes = [
+    { nome: 'Educação', valor: 1720000000, real: false },
+    { nome: 'Saúde', valor: 1650000000, real: false },
+    { nome: 'Administração e previdência', valor: 820000000, real: false },
+    { nome: 'Obras e mobilidade', valor: 690000000, real: false },
+    { nome: 'Serviços Municipais', valor: reais.dotacoes2026.servicosMunicipais, real: true },
+    { nome: 'Assistência social', valor: 310000000, real: false },
+    { nome: 'Segurança', valor: 280000000, real: false },
+    { nome: 'Ensino Profissional', valor: reais.dotacoes2026.ensinoProfissional, real: true }
+  ];
+  var somaF = funcoes.reduce(function (a, f) { return a + f.valor; }, 0);
+  funcoes.push({ nome: 'Demais funções', valor: reais.orcamento2026.valor - somaF, real: false });
+
+  // ---------- indicadores (Connected Smart Cities e ODS) ----------
+  var eixos = ['Mobilidade', 'Urbanismo', 'Meio ambiente', 'Energia', 'Tecnologia e inovação', 'Economia', 'Educação', 'Saúde', 'Segurança', 'Empreendedorismo', 'Governança'];
+  var indicadoresCSC = eixos.map(function (e) {
+    var a24 = arred(entre(28, 48), 1);
+    var a25 = arred(a24 + entre(-1.5, 5.5), 1);
+    return { eixo: e, nota2024: a24, nota2025: a25, meta2026: arred(a25 + entre(2, 6), 1) };
+  });
+  var ods = [
+    { num: 3, nome: 'Saúde e bem-estar', indicador: 'Cobertura da atenção básica', valor: 84, meta: 90, unidade: '%' },
+    { num: 4, nome: 'Educação de qualidade', indicador: 'Escolas com internet de alta velocidade', valor: 100, meta: 100, unidade: '%' },
+    { num: 6, nome: 'Água potável e saneamento', indicador: 'Domicílios com esgoto tratado', valor: 91, meta: 98, unidade: '%' },
+    { num: 9, nome: 'Indústria, inovação e infraestrutura', indicador: 'Serviços públicos 100% digitais', valor: 72, meta: 90, unidade: '%' },
+    { num: 11, nome: 'Cidades sustentáveis', indicador: 'Pedidos de zeladoria no SLA', valor: 87, meta: 95, unidade: '%' },
+    { num: 16, nome: 'Paz, justiça e instituições', indicador: 'Licitações com análise de risco', valor: 64, meta: 100, unidade: '%' }
+  ];
+
+  // ---------- atendimento ao cidadão ----------
+  var atendimento = {
+    categorias: [
+      { nome: 'Buraco na via', abertos: 142, slaHoras: 72, noPrazo: 81, satisfacao: 4.1 },
+      { nome: 'Iluminação pública', abertos: 96, slaHoras: 48, noPrazo: 90, satisfacao: 4.4 },
+      { nome: 'Poda de árvore', abertos: 74, slaHoras: 120, noPrazo: 76, satisfacao: 3.9 },
+      { nome: 'Entulho e descarte', abertos: 58, slaHoras: 72, noPrazo: 88, satisfacao: 4.2 },
+      { nome: 'Falta de medicamento', abertos: 31, slaHoras: 24, noPrazo: 79, satisfacao: 3.7 },
+      { nome: 'Vaga em creche', abertos: 47, slaHoras: 240, noPrazo: 70, satisfacao: 3.6 }
+    ],
+    secretarias: [
+      { nome: 'Serviços Municipais', resolvidos: 1840, noPrazo: 89, satisfacao: 4.4 },
+      { nome: 'Inovação e Tecnologia', resolvidos: 610, noPrazo: 95, satisfacao: 4.7 },
+      { nome: 'Saúde', resolvidos: 1320, noPrazo: 82, satisfacao: 4.0 },
+      { nome: 'Educação', resolvidos: 980, noPrazo: 78, satisfacao: 3.9 },
+      { nome: 'Mobilidade Urbana', resolvidos: 720, noPrazo: 84, satisfacao: 4.1 },
+      { nome: 'Obras', resolvidos: 530, noPrazo: 71, satisfacao: 3.7 },
+      { nome: 'Meio Ambiente', resolvidos: 410, noPrazo: 86, satisfacao: 4.2 }
+    ],
+    mensal: [
+      { mes: 'jun', recebidos: 3920, resolvidos: 3710 }, { mes: 'jul', recebidos: 4110, resolvidos: 3980 },
+      { mes: 'ago', recebidos: 4380, resolvidos: 4150 }, { mes: 'set', recebidos: 4250, resolvidos: 4210 },
+      { mes: 'out', recebidos: 4560, resolvidos: 4390 }, { mes: 'nov', recebidos: 4710, resolvidos: 4620 }
+    ],
+    canais: [{ nome: 'App Barueri Digital', pct: 58 }, { nome: 'WhatsApp', pct: 21 }, { nome: 'Telefone 156', pct: 13 }, { nome: 'Presencial', pct: 8 }]
+  };
+
+  // ---------- pedidos abertos (para mapa de calor) ----------
+  var CATS = ['Buraco na via', 'Iluminação pública', 'Poda de árvore', 'Entulho e descarte'];
+  var pedidosAbertos = [];
+  for (i = 0; i < 120; i++) { var pp = pontoQualquer(); pedidosAbertos.push({ categoria: escolha(CATS), bairro: pp.bairro, lat: pp.lat, lng: pp.lng }); }
+
+  // ---------- morador (perfil fictício) ----------
+  var morador = {
+    nome: 'Mariana Souza',
+    cpf: '***.482.917-**',
+    endereco: 'Rua das Palmeiras, 214, Jardim Belval',
+    bairro: 'Jardim Belval',
+    lat: -23.5228, lng: -46.8652,
+    imovel: { inscricao: '24.105.033.0187', areaTerreno: 250, areaConstruida: 142, valorVenal: 486300, iptu2027: 2184.60, parcelas: 10, descontoCotaUnica: 0.1, vencimentoCotaUnica: '2027-02-10', diasParaVencer: 9 },
+    historico: [
+      { ano: 2026, valor: 2061.20, situacao: 'Pago (cota única)' },
+      { ano: 2025, valor: 1958.40, situacao: 'Pago (cota única)' },
+      { ano: 2024, valor: 1874.90, situacao: 'Pago em 10 parcelas' },
+      { ano: 2023, valor: 1790.10, situacao: 'Pago em 10 parcelas' }
+    ],
+    pedidos: [
+      { protocolo: '156-2026-084512', categoria: 'Iluminação pública', local: 'Rua das Palmeiras, 230', aberto: '2026-11-28', slaHoras: 48, status: 'Concluído', etapa: 4 },
+      { protocolo: '156-2026-086931', categoria: 'Buraco na via', local: 'Av. Henriqueta Mendes Guerra, 1.100', aberto: '2026-12-01', slaHoras: 72, status: 'Em execução', etapa: 3 },
+      { protocolo: '156-2026-087402', categoria: 'Poda de árvore', local: 'Praça Jardim Belval', aberto: '2026-12-02', slaHoras: 120, status: 'Em análise', etapa: 2 }
+    ],
+    consulta: { especialidade: 'Clínico geral', profissional: 'Dr. Henrique Lacerda', ubs: 'UBS Jardim Belval', data: '2026-12-07', hora: '09:20' },
+    receitas: [
+      { medicamento: 'Losartana 50 mg', posologia: '1 comprimido ao dia', validade: '2027-03-15' },
+      { medicamento: 'Vitamina D 7.000 UI', posologia: '1 cápsula por semana', validade: '2027-01-20' }
+    ],
+    vacinas: [
+      { nome: 'Influenza 2026', data: '2026-05-12', status: 'Aplicada' },
+      { nome: 'Covid-19 (reforço)', data: '2026-03-02', status: 'Aplicada' },
+      { nome: 'dT (difteria e tétano)', data: '2027-01-15', status: 'Próxima dose' }
+    ],
+    medicamentos: [
+      { nome: 'Losartana 50 mg', disponivel: true, unidade: 'Farmácia Municipal Centro' },
+      { nome: 'Metformina 850 mg', disponivel: true, unidade: 'UBS Jardim Belval' },
+      { nome: 'Insulina NPH', disponivel: false, unidade: 'Previsão: 10/12' },
+      { nome: 'Omeprazol 20 mg', disponivel: true, unidade: 'Farmácia Municipal Centro' }
+    ],
+    filho: {
+      nome: 'Lucas Souza', escola: 'EMEF Jardim Belval 01', serie: '5º ano B', frequencia: 96.4,
+      boletim: [{ materia: 'Português', nota: 8.5 }, { materia: 'Matemática', nota: 7.8 }, { materia: 'Ciências', nota: 9.1 }, { materia: 'História', nota: 8.0 }, { materia: 'Inglês', nota: 8.7 }],
+      onibus: { linha: 'Escolar 14', placa: 'BRU-2A14', previsao: 6, rota: [[-23.5300, -46.8700], [-23.5265, -46.8680], [-23.5240, -46.8660], [-23.5228, -46.8652]] }
+    },
+    multas: [{ auto: 'ZA-2026-11873', descricao: 'Zona Azul sem ativação', valor: 130.16, data: '2026-10-22', situacao: 'Em recurso' }],
+    creche: { crianca: 'Helena Souza', posicaoFila: 12, unidade: 'EMEI Jardim Belval 02', previsao: 'fev/2027' }
+  };
+
+  // ---------- modelos para o feed em tempo real (usados no front) ----------
+  var modelosFeed = {
+    cidadao: ['Buraco na via', 'Iluminação pública', 'Poda de árvore', 'Entulho e descarte', 'Falta de medicamento', 'Solicitação de vaga em creche'],
+    saude: [
+      { tipo: 'Falta de insumo', textos: ['Estoque de dipirona abaixo do mínimo', 'Seringas de 3 ml acabando', 'Falta de luva de procedimento tamanho M'] },
+      { tipo: 'Equipamento quebrado', textos: ['Autoclave parada', 'Eletrocardiógrafo sem leitura', 'Geladeira de vacinas com alarme de temperatura'] },
+      { tipo: 'Transferência', textos: ['Paciente para o Hospital Municipal', 'Remoção para pronto-socorro', 'Vaga de leito solicitada via CROSS'] }
+    ],
+    placas: [
+      { tipo: 'Veículo com queixa de roubo', grave: true },
+      { tipo: 'Licenciamento vencido', grave: false },
+      { tipo: 'Restrição judicial', grave: true },
+      { tipo: 'Placa clonada (suspeita)', grave: true },
+      { tipo: 'Licenciamento vencido', grave: false }
+    ],
+    vias: VIAS
+  };
+
+  var DADOS = {
+    geradoEm: '2026-12-03',
+    mapa: { centro: [-23.5107, -46.8761], zoom: 13, limites: LIM },
+    bairros: BAIRROS,
+    reais: reais,
+    simulado: {
+      escolas: escolas,
+      ubs: ubs,
+      cameras: cameras,
+      semaforos: semaforos,
+      lentidao: lentidao,
+      wifi: wifi,
+      ecopontos: ecopontos,
+      licitacoes: licitacoes,
+      contratos: contratos,
+      processos: processos,
+      imoveis: imoveis,
+      malhaISS: malhaISS,
+      arrecadacao2026: arrecadacao2026,
+      funcoesLOA: funcoes,
+      indicadoresCSC: indicadoresCSC,
+      ods: ods,
+      atendimento: atendimento,
+      pedidosAbertos: pedidosAbertos,
+      morador: morador,
+      transito: { velocidadeMedia: 31, acidentesMes: 18, tempoRespostaMin: 9, alertasAtivos: 7 }
+    },
+    modelosFeed: modelosFeed
+  };
+
+  g.DADOS = DADOS;
+})(typeof window !== 'undefined' ? window : globalThis);
