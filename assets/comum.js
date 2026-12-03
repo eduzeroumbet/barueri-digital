@@ -116,6 +116,12 @@
   function seloSim() { return '<span class="selo sim" title="Dado ilustrativo, gerado para o protótipo">simulado</span>'; }
   function seloCalc() { return '<span class="selo sim" title="Estimativa da proposta, a confirmar com os dados da prefeitura">cálculo a confirmar</span>'; }
   function seloReal(fonte) { return '<span class="selo real" tabindex="0" data-tip="Fonte: ' + esc(fonte) + '" aria-label="Fonte oficial: ' + esc(fonte) + '">fonte oficial</span>'; }
+  // selo da capa: title com o documento e a data; com URL oficial conhecida, vira link para a fonte
+  function seloFonte(fonte, url) {
+    var at = ' data-tip="Fonte: ' + esc(fonte) + '" title="' + esc(fonte) + '"';
+    if (!url) return '<span class="selo real" tabindex="0"' + at + ' aria-label="Fonte oficial: ' + esc(fonte) + '">fonte oficial</span>';
+    return '<a class="selo real" href="' + esc(url) + '" target="_blank" rel="noopener"' + at + ' aria-label="Fonte oficial: ' + esc(fonte) + ' (abre em nova aba)">fonte oficial</a>';
+  }
 
   // ---------- toast e modal ----------
   function toast(msg) {
@@ -391,7 +397,7 @@
   g.BD = {
     icone: icone, hidratarIcones: hidratarIcones,
     brl: brl, num: num, pct: pct, compacto: compacto, data: data, hora: hora, esc: esc,
-    seloSim: seloSim, seloReal: seloReal, seloCalc: seloCalc,
+    seloSim: seloSim, seloReal: seloReal, seloFonte: seloFonte, seloCalc: seloCalc,
     toast: toast, modal: modal, copiar: copiar,
     tabela: tabela,
     criarMapa: criarMapa, ponto: ponto, controleCamadas: controleCamadas, corStatus: corStatus, classeStatus: classeStatus,

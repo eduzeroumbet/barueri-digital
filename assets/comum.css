@@ -59,9 +59,11 @@ input, select, textarea { color: inherit; }
 .cartao-topo .sub { color: var(--texto-2); font-size: 13px; }
 
 /* Selos */
-.selo { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600; letter-spacing: .02em; text-transform: lowercase; border-radius: 999px; padding: 2px 8px; white-space: nowrap; position: relative; vertical-align: middle; line-height: 1.5; }
-.selo.sim { background: #F1F5F9; color: #64748B; border: 1px dashed #CBD5E1; }
+.selo { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: lowercase; border-radius: 999px; padding: 2px 8px; white-space: nowrap; position: relative; vertical-align: middle; line-height: 1.5; }
+.selo.sim { background: #F1F5F9; color: #5B6472; border: 1px dashed #CBD5E1; }
 .selo.real { background: var(--verde-claro); color: #047857; cursor: help; }
+a.selo.real { cursor: pointer; }
+a.selo.real:hover { text-decoration: underline; }
 .selo.real::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--verde); }
 .selo.real[data-tip]:hover::after, .selo.real[data-tip]:focus::after {
   content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
@@ -170,9 +172,9 @@ table.tabela { width: 100%; border-collapse: collapse; font-size: 13px; }
 .aviso-dedos { background: rgba(255,255,255,.9); color: var(--texto-2); font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; box-shadow: var(--sombra); pointer-events: none; }
 
 /* Rodapé */
-.rodape { text-align: center; font-size: 12.5px; color: var(--texto-2); padding: 18px 16px 24px; }
+.rodape { text-align: center; font-size: 13px; color: var(--texto-2); padding: 18px 16px 24px; }
 .rodape strong { color: var(--texto); }
-.rodape .assinatura { display: block; margin: 8px 0 0; font-size: 12px; letter-spacing: .02em; color: var(--texto-2); overflow-wrap: anywhere; }
+.rodape .assinatura { display: block; margin: 8px 0 0; font-size: 13px; letter-spacing: .02em; color: var(--texto-2); overflow-wrap: anywhere; }
 .rodape .assinatura strong { color: inherit; font-weight: 700; }
 .rodape .agendar { margin-top: 10px; }
 .rodape .assinatura a { color: inherit; border-bottom: 1px solid currentColor; }

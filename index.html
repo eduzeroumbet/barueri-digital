@@ -43,8 +43,9 @@
     .cta { display: flex; align-items: center; gap: 14px; padding: 16px 22px; border-radius: 16px; font-weight: 700; font-size: 17px; color: #fff; min-width: 250px; transition: transform .15s, box-shadow .15s; }
     .cta:hover { text-decoration: none; transform: translateY(-2px); box-shadow: 0 14px 30px rgba(0,0,0,.25); }
     .cta .ic { width: 42px; height: 42px; padding: 9px; border-radius: 12px; background: rgba(255,255,255,.18); }
-    .cta small { display: block; font-weight: 500; font-size: 13px; opacity: .85; }
-    .cta.morador { background: var(--verde); }
+    .cta small { display: block; font-weight: 500; font-size: 13px; }
+    /* verde escuro: texto branco com contraste >= 4.5:1 (o verde claro dava 2.5:1) */
+    .cta.morador { background: #047857; }
     .cta.gestor { background: var(--azul); }
     .proposta { margin: 22px 0 0; font-size: 15px; letter-spacing: .01em; color: rgba(255,255,255,.8); }
     .proposta strong { font-weight: 700; }
@@ -75,7 +76,7 @@
     .numero { padding: 20px; }
     .numero .rot { font-size: 13px; color: var(--texto-2); font-weight: 500; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .numero .val { font-size: 28px; font-weight: 800; letter-spacing: -.02em; margin: 6px 0 2px; color: var(--marinho); }
-    .numero .det { font-size: 12.5px; color: var(--texto-2); }
+    .numero .det { font-size: 13px; color: var(--texto-2); }
     .secao { max-width: 1180px; margin: 0 auto; padding: 56px 24px 10px; }
     .secao h2 { font-size: 28px; letter-spacing: -.02em; }
     .secao .sub { color: var(--texto-2); max-width: 680px; margin-bottom: 26px; }
@@ -85,18 +86,26 @@
     .integra { margin-top: 30px; max-width: 820px; }
     .integra h3 { font-size: 18px; }
     .integra p { color: var(--texto-2); }
+    .integrado { display: flex; flex-direction: column; gap: 10px; }
+    .integrado h3 { display: flex; align-items: center; gap: 10px; font-size: 17px; margin: 0; }
+    .integrado h3 .ic { width: 38px; height: 38px; padding: 8px; border-radius: 12px; background: #EFF6FF; color: var(--azul); }
+    .integrado:nth-child(2) h3 .ic { background: var(--verde-claro); color: #047857; }
+    .integrado:nth-child(3) h3 .ic { background: var(--ambar-claro); color: #B45309; }
+    .integrado ul { margin: 0; padding-left: 18px; font-size: 14px; color: var(--texto-2); display: flex; flex-direction: column; gap: 6px; }
+    .integrado .ver { margin-top: auto; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
+    .integrado .ver .ic { width: 16px; height: 16px; }
     .modulo .ic { width: 42px; height: 42px; padding: 9px; border-radius: 12px; background: #EFF6FF; color: var(--azul); }
     .modulo:nth-child(3n+2) .ic { background: var(--verde-claro); color: #047857; }
     .modulo:nth-child(3n) .ic { background: var(--ambar-claro); color: #B45309; }
     .modulo h3 { font-size: 16px; margin: 0; }
     .modulo p { font-size: 13.5px; color: var(--texto-2); margin: 0; }
-    .modulo .lados { font-size: 11.5px; font-weight: 600; color: var(--texto-3); margin-top: auto; }
+    .modulo .lados { font-size: 13px; font-weight: 600; color: #5B6472; margin-top: auto; }
     .g5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .faixa { margin-top: 30px; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; }
     .faixa .cartao { display: flex; gap: 12px; align-items: center; }
     .faixa .ic { width: 36px; height: 36px; padding: 8px; border-radius: 10px; background: var(--marinho); color: #fff; }
     .faixa b { font-size: 18px; display: block; }
-    .faixa span.t { font-size: 12.5px; color: var(--texto-2); }
+    .faixa span.t { font-size: 13px; color: var(--texto-2); }
     .juntar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; max-width: 640px; }
     .juntar div { background: #fff; border-radius: 14px; box-shadow: var(--sombra); padding: 14px; text-align: center; position: relative; }
     .juntar b { display: block; font-size: 32px; font-weight: 800; letter-spacing: -.03em; color: var(--marinho); line-height: 1.1; }
@@ -150,7 +159,7 @@
     .destaque-num b { font-size: 26px; font-weight: 800; letter-spacing: -.02em; color: var(--marinho); }
     .destaque-num .t { font-size: 14px; color: var(--texto-2); }
     .destaque-num .t.forte { color: var(--marinho); }
-    .destaque-num .base { font-size: 12.5px; color: var(--texto-2); }
+    .destaque-num .base { font-size: 13px; color: var(--texto-2); }
     a.destaque-num { color: var(--texto); transition: transform .15s, box-shadow .15s; }
     a.destaque-num:hover, a.destaque-num:focus-visible { text-decoration: none; transform: translateY(-3px); box-shadow: 0 12px 30px rgba(15,23,42,.1); }
     .investe .btn { margin-top: 20px; }
@@ -194,7 +203,7 @@
         <h1>Barueri a caminho de ser <span>a cidade mais digital do Brasil</span></h1>
         <p class="lead">Uma plataforma, dois lados. O morador resolve a vida pelo celular: tributos, pedidos, saúde, escola e trânsito. O gestor enxerga a cidade inteira em tempo real e decide com dados.</p>
         <div class="ctas">
-          <a class="cta morador" href="morador.html"><span data-i="usuario"></span><span>Entrar como morador<small>App mobile, com gov.br</small></span></a>
+          <a class="cta morador" href="morador.html"><span data-i="usuario"></span><span>Entrar como morador<small>App mobile, login simulado</small></span></a>
           <a class="cta gestor" href="gestor.html"><span data-i="grafico"></span><span>Entrar como gestor<small>Centro de comando</small></span></a>
         </div>
         <p class="proposta">Uma proposta da <strong>Xavante Tech</strong> para a Prefeitura de Barueri</p>
@@ -257,7 +266,36 @@
 
   <section class="secao" id="integrados" aria-labelledby="integrados-titulo">
     <h2 id="integrados-titulo">Jurídico, editais e avisos integrados</h2>
-    <p class="sub">A mesma base de dados serve a Procuradoria, a captação de recursos e a comunicação com o morador. Veja no centro de comando o <a href="gestor.html#/juridico">Jurídico integrado</a>, os <a href="gestor.html#/editais">Editais e oportunidades</a> e a <a href="gestor.html#/comunicacao">Central de avisos</a>.</p>
+    <p class="sub">A mesma base de dados serve a Procuradoria, a captação de recursos e a comunicação com o morador.</p>
+    <div class="grade g3">
+      <div class="cartao integrado">
+        <h3><span data-i="livro"></span>Jurídico</h3>
+        <ul>
+          <li>Cobrança da dívida ativa na ordem aviso, acordo, protesto e execução seletiva (Tema 1.184 STF e Res. CNJ 547/2024)</li>
+          <li>Contencioso e prazos do TCE-SP na mesma tela</li>
+          <li>Pareceres de licitação pela Lei 14.133</li>
+        </ul>
+        <a class="ver" href="gestor.html#/juridico">Ver no centro de comando <span data-i="seta"></span></a>
+      </div>
+      <div class="cartao integrado">
+        <h3><span data-i="radar"></span>Editais</h3>
+        <ul>
+          <li>Radar diário de captação: Transferegov, Novo PAC, Caixa, Finep, BNDES, FEHIDRO e emendas</li>
+          <li>Prazos Siconfi, Audesp, Siops e Siope para não sujar o CAUC</li>
+          <li>Oportunidades para empresas locais (LC 123)</li>
+        </ul>
+        <a class="ver" href="gestor.html#/editais">Ver no centro de comando <span data-i="seta"></span></a>
+      </div>
+      <div class="cartao integrado">
+        <h3><span data-i="mensagem"></span>Avisos pelo app</h3>
+        <ul>
+          <li>Avisos por bairro, tema e perfil</li>
+          <li>O morador escolhe temas e canais (LGPD)</li>
+          <li>Modo eleitoral (art. 73 da Lei 9.504)</li>
+        </ul>
+        <a class="ver" href="gestor.html#/comunicacao">Ver no centro de comando <span data-i="seta"></span></a>
+      </div>
+    </div>
   </section>
 
   <section class="secao investe" aria-labelledby="investe-titulo">
@@ -301,13 +339,13 @@
       var R = DADOS.reais;
       var iss = R.execucao2025.itens[0];
       var nums = [
-        { rot: 'Orçamento 2026', val: BD.compacto(R.orcamento2026.valor), det: BD.brl(R.orcamento2026.valor, false) + ' na LOA', fonte: R.orcamento2026.fonte },
-        { rot: 'ISS arrecadado em 2025', val: BD.compacto(iss.realizado), det: BD.pct(iss.pct) + ' do previsto atualizado', fonte: R.execucao2025.fonte },
+        { rot: 'Orçamento 2026', val: BD.compacto(R.orcamento2026.valor), det: BD.brl(R.orcamento2026.valor, false) + ' na LOA', fonte: R.orcamento2026.fonte, url: R.orcamento2026.fonteUrl },
+        { rot: 'ISS arrecadado em 2025', val: BD.compacto(iss.realizado), det: BD.pct(iss.pct) + ' do previsto atualizado', fonte: R.execucao2025.fonte, url: R.execucao2025.fonteUrl },
         { rot: 'Escolas municipais', val: BD.num(R.escolas.valor), det: BD.num(R.estudantes.valor) + ' estudantes', fonte: R.escolas.fonte },
         { rot: 'Unidades Básicas de Saúde', val: BD.num(R.ubs.valor), det: BD.num(R.profissionaisSaude.valor) + ' profissionais de saúde (RAG 2025)', fonte: R.ubs.fonte + '; profissionais: ' + R.profissionaisSaude.fonte }
       ];
       document.getElementById('numeros').innerHTML = nums.map(function (n) {
-        return '<div class="cartao numero"><div class="rot"><span>' + n.rot + '</span>' + BD.seloReal(n.fonte) + '</div><div class="val num">' + n.val + '</div><div class="det">' + n.det + '</div></div>';
+        return '<div class="cartao numero"><div class="rot"><span>' + n.rot + '</span>' + BD.seloFonte(n.fonte, n.url) + '</div><div class="val num">' + n.val + '</div><div class="det">' + n.det + '</div></div>';
       }).join('');
 
       var mods = [
@@ -335,7 +373,7 @@
 
       // o que a prefeitura já oferece x o que o Barueri Digital acrescenta
       document.getElementById('tabela-existentes').innerHTML = R.existentes.map(function (e) {
-        return '<tr><td data-rot="O que já existe"><div class="exist-nome">' + BD.icone(e.icone) + '<div><b>' + BD.esc(e.nome) + '</b><span>' + BD.esc(e.faz) + '</span> ' + BD.seloReal(e.fonte) + '</div></div></td>' +
+        return '<tr><td data-rot="O que já existe"><div class="exist-nome">' + BD.icone(e.icone) + '<div><b>' + BD.esc(e.nome) + '</b><span>' + BD.esc(e.faz) + '</span> ' + BD.seloFonte(e.fonte, e.fonteUrl) + '</div></div></td>' +
           '<td data-rot="O que o Barueri Digital acrescenta"><span class="acrescenta">' + BD.icone('seta', '', 16) + BD.esc(e.acrescenta) + '</span></td></tr>';
       }).join('');
       // celular: só as 5 primeiras linhas até tocar em "Ver os 13" (sem JS, a tabela aparece inteira)
@@ -359,10 +397,10 @@
         ['globo', R.fibraKm.texto, 'de fibra óptica municipal', R.fibraKm.fonte],
         ['wifi', BD.num(R.wifiPontos.valor), 'pontos de Wi&#8209;Fi público', R.wifiPontos.fonte],
         ['camera', BD.num(R.cameras.valor), 'câmeras no painel da SIT, cerca de ' + BD.num(R.cameras.gcm) + ' delas da GCM', R.cameras.fonte],
-        ['usuarios', BD.num(R.populacao2024.valor), 'habitantes (estimativa 2024)', R.populacao2024.fonte]
+        ['usuarios', BD.num(R.populacao2024.valor), 'habitantes (estimativa 2024)', R.populacao2024.fonte, R.populacao2024.fonteUrl]
       ];
       document.getElementById('faixa').innerHTML = f.map(function (x) {
-        return '<div class="cartao">' + BD.icone(x[0]) + '<div><b class="num">' + x[1] + '</b><span class="t">' + x[2] + '</span> ' + BD.seloReal(x[3]) + '</div></div>';
+        return '<div class="cartao">' + BD.icone(x[0]) + '<div><b class="num">' + x[1] + '</b><span class="t">' + x[2] + '</span> ' + BD.seloFonte(x[3], x[4]) + '</div></div>';
       }).join('');
     })();
   </script>
